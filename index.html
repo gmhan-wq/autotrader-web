@@ -733,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-11-29a";
+const APP_VERSION = "2026-11-29b";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -3115,6 +3115,24 @@ function phTableHTML() {
       <td>${i > 0 && n > 2 ? `<button type="button" class="btn small ph-del" data-phdel="${i}" aria-label="${i + 1}번째 줄 지우기"><span class="ph-del-t">삭제</span><span class="ph-del-x" aria-hidden="true">×</span></button>` : ""}</td></tr>`).join("")}</tbody></table>
     <div class="row"><button type="button" class="btn small" data-phadd="1">줄 추가</button></div>`;
 }
+// PH02 = PH01 + VIX 하루 브레이크 (ADR 0075, 11/29 사용자) — 별도 전략 메뉴가 아니라 PH01 칸 안의 켜기 칸. '투자 전략 연구'(가투 전용)에서만 보임.
+// 값은 노트북 config/ph02.json 한 곳 (스냅숏 detail.ph02_config) — 여기서는 보기만, 바꾸려면 노트북 파일 → 커밋 → update.ps1.
+function ph02Section() {
+  const c = ((S.snap && S.snap.detail) || {}).ph02_config || null, on = !!S.ph02;
+  const val = (k, d) => esc(c && c[k] != null ? c[k] : d);
+  return `<fieldset class="sess-box"><legend><label class="inl"><input type="checkbox" id="s-ph02" ${on ? "checked" : ""}> VIX 하루 브레이크 켜기 <span class="small muted">(PH02 — 가투 전용)</span></label></legend>
+    <div id="ph02-vals" ${on ? "" : "hidden"}>
+      <div class="grid2 small">
+        <div>VIX 기준 <b>${val("vix_threshold", "28")}</b> 이상</div>
+        <div>VIX 전날 대비 <b>+${val("vix_spike_pct", "15")}%</b> 이상</div>
+        <div>브레이크 때 하루 매수 <b>× ${val("brake_daily_multiplier", "0.5")}</b></div>
+        <div>풀림: <b>${val("brake_cooldown_days", "3")} 거래일</b> 연속 조건 안 맞으면</div>
+      </div>
+      <div class="small muted">둘 중 하나라도 맞으면 그날 바로 켜져 낙폭 단계 매수(2B~)를 잠그고 매수 줄을 줄입니다. 뼈대(원금·분할·B·T·별지점)는 그대로.
+        ${c ? "" : "<b>노트북 값을 아직 못 받아 처음 값을 보여 줍니다.</b> "}값은 노트북 <code>config/ph02.json</code> 한 곳에서 정합니다 (백테스트로 정할 처음 값 — 여기서는 보기만, ADR 0075).</div>
+    </div></fieldset>`;
+}
+
 function phSection() {
   return `<fieldset class="sess-box"><legend>매수 구간 + 누적 B <span class="small muted">(전략을 추가할 때 한 번 정함 — 기준 = 전날 종가)</span></legend>
     <div id="ph-box">${phTableHTML()}</div>
@@ -3454,6 +3472,7 @@ function addStrategy(s) {
         ${kind === "vr" ? vrModeSection() : ""}
         ${kind === "dynamic" ? dynSection() : ""}
         ${kind === "ph01" ? phSection() : ""}
+        ${kind === "ph01" && S.addMock ? ph02Section() : ""}
         ${isNew || kind === "ph01" ? `<div id="new-prev" class="small"></div>
           <label class="inl small"><input type="checkbox" id="s-const" required> 투자헌법 제3조(생존 우선)·제4조(정해진 한도 = 이 원금)·제6조를 확인했습니다</label>` : ""}
         ${sessEditor("add")}
@@ -5115,6 +5134,8 @@ function bind() {
   if (document.getElementById("s-limit")) vrModeApply(S.vrMode || "accum");
   ["s-symbol", "s-account", "s-mult"].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener("change", prefill); });
   prefill();
+  const p2 = document.getElementById("s-ph02");                                  // PH02 켜기 칸 — 다시 그리지 않고 값 칸만 보였다 숨겼다 (입력값 지키기)
+  if (p2) p2.onchange = () => { S.ph02 = p2.checked; const b = document.getElementById("ph02-vals"); if (b) b.hidden = !p2.checked; };
   const fs = document.getElementById("f-str");
   if (fs) fs.onsubmit = (e) => { e.preventDefault();
     const kind = (S.newKind === "v4" ? "sheet" : S.newKind) || "sheet", v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
@@ -5129,7 +5150,9 @@ function bind() {
       const f = phForm();
       if (f.err) { S.msg = { bad: true, text: "매수 구간: " + f.err }; render(); return; }
       p.bands = f.bands.map(([a, m]) => `${a}:${m}`).join(",");
-      p.name = v("s-name") || `PH01 · ${p.symbol} · ${ACC_NAME[p.account] || p.account}`;
+      const ph02 = !!S.addMock && !!(document.getElementById("s-ph02") || {}).checked;   // ADR 0075: 가투 전용만
+      if (ph02) p.ph02 = true;
+      p.name = v("s-name") || `${ph02 ? "PH02" : "PH01"} · ${p.symbol} · ${ACC_NAME[p.account] || p.account}`;
     }
     if (kind === "dynamic") {
       const f = dynForm(), ser = (a) => [...a].sort((x, y) => x[0] - y[0]).map(([d, w]) => `${d}:${w}`).join(",");
