@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- 만든 파일: web/src 를 고치고 python tools/build_web.py 로 만듦 (ADR 0034 4단계). 이 파일을 직접 고치지 않는다. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -625,7 +626,7 @@ async function loadOps() {
   S.ops = clean(o.data || []).filter((x) => x.can_operate && x.owner_id !== S.user.id);
   try { S.actAs = localStorage.getItem("actAs") || null; } catch (e) {}
 }
-// ── 전략 수정 합의 (ADR 0037): 제안 → 당사자 전원 동의 → 계좌 주인이 적용 ──
+// ── 전략 수정·다시 켜기 (ADR 0078 단독 결정 + 이중 확인): 1차 제안(내용 + 사유) → 2차 계좌 주인 '적용' → '확인 — 적용' ──
 async function loadChanges() {
   const r = await sb.from("strategy_changes").select("id,owner_id,strategy_id,change,summary,note,created_by,created_at,required,approvals,status,decided_at,result")
     .order("id", { ascending: false }).limit(30);
@@ -634,11 +635,11 @@ async function loadChanges() {
 const nameOf = (uid) => uid === S.user.id ? "나" : (((S.ops || []).find((o) => o.owner_id === uid) || {}).display_name
   || ((S.members || []).find((m) => m.user_id === uid) || {}).display_name || ((S.owners || []).find((o) => o.owner_id === uid) || {}).display_name || "다른 당사자");
 const myVoteNeeded = () => (S.changes || []).filter((c) => c.status === "open" && (c.required || []).includes(S.user.id) && !(c.approvals || {})[S.user.id]);
-const readyToApply = () => (S.changes || []).filter((c) => c.status === "open" && c.owner_id === S.user.id && (c.required || []).every((u) => (c.approvals || {})[u]));
+const readyToApply = () => (S.changes || []).filter((c) => c.status === "open" && c.owner_id === S.user.id);   // ADR 0078: 동의 수 확인 없음 — 1차 기록이면 2차 확인 대기
 async function loadMine() {
   // 11/07: 하나가 늦어도 나머지는 보이게 — 단계마다 시간 제한, 실패는 건너뜀 (현황 스냅숏만 꼭 필요)
-  S.stage = "현황: 수정 합의 목록";
-  try { await withTimeout(loadChanges(), 8000, "수정 합의 목록"); } catch (e) { S.jsErrors = [...S.jsErrors, e.message].slice(-5); }
+  S.stage = "현황: 수정 확인 목록";
+  try { await withTimeout(loadChanges(), 8000, "수정 확인 목록"); } catch (e) { S.jsErrors = [...S.jsErrors, e.message].slice(-5); }
   S.stage = "현황: 노트북 현황(스냅숏)";
   if (owner() !== S.user.id) {                       // 공동 운영: 주인의 현황을 보고 주인 이름으로 명령
     const r = await withTimeout(sb.rpc("view_snapshot", { p_owner: owner() }), 15000, "노트북 현황");
@@ -732,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-11-28a";
+const APP_VERSION = "2026-11-29a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -949,7 +950,7 @@ const GROUPS = [
   ["home", "자산", [["home", "자산"]]],
   ["stats", "통계", [["stats", "통계"]]],
   ["order", "주문", [["confirm", "manual"], ["auto", "auto"]]],
-  ["strategy", "전략", [["constitution", "투자헌법"], ["mystrat", "내 전략"], ["consensus", "수정 합의"], ["addstrat", "전략 추가"], ["sessions", "장·주문 방법"]]],   // 장·주문 방법: 11/09 작업 ⑬
+  ["strategy", "전략", [["constitution", "투자헌법"], ["mystrat", "내 전략"], ["consensus", "수정 확인"], ["addstrat", "전략 추가"], ["sessions", "장·주문 방법"]]],   // 장·주문 방법: 11/09 작업 ⑬
   ["record", "기록", [["trades", "매매 표"], ["orderlog", "주문 이력"], ["calendar", "주문표 달력"], ["upload", "사진 올리기"], ["board", "알림"]]],   // 주문 이력: 11/14 작업 ⑱ (ADR 0056 ⑥)   // 사진 올리기: 11/09 작업 ⑪ (주문과 별개)   // 오류제보·기능개선은 11/07 사용자 요청으로 없앰
   // 모의 (11/07 사용자): 모의는 투자 분석용 — 진행 중 전략의 모의·새 전략 시험·프라이버시를 여기서 자동으로
   // 11/07 저녁: 이름 '모의' → '가투'(가상 투자), '투자 전략 추가' → '투자 전략 연구'(가투 전용 전략)
@@ -1700,8 +1701,8 @@ function todayCard(s, d, strat) {
   }
   for (const [sid, g] of Object.entries(s.cycle_gates || {})) if (g.real || g.mock)
     items.push(["mystrat", `${sid}: 싸이클 ${g.no} 끝${g.real ? "" : " (모의)"} — 새 싸이클 규칙 정하기 (그 전까지 매수 멈춤)`, "warn"]);
-  if (myVoteNeeded().length) items.push(["consensus", `전략 수정 합의: 내 동의가 필요한 제안 ${myVoteNeeded().length}건`, "warn"]);
-  if (readyToApply().length) items.push(["consensus", `전략 수정 합의 완료 ${readyToApply().length}건 — 계좌 주인이 '적용'`, "warn"]);
+  if (myVoteNeeded().length) items.push(["consensus", `전략 수정: 내 동의가 필요한 제안 ${myVoteNeeded().length}건`, "warn"]);
+  if (readyToApply().length) items.push(["consensus", `전략 수정 2차 확인 대기 ${readyToApply().length}건 — '적용' → '확인 — 적용'`, "warn"]);
   if (!s.telegram) items.push(["telegram", "텔레그램 연결하기 (알림을 폰으로)", ""]);
   if (!strat.length) items.push(["addstrat", "계좌·전략 등록하기", ""]);
   const pend = (S.cmds || []).filter((c) => c.status === "pending").length;
@@ -1782,6 +1783,29 @@ function costPoints(trades, sid, from) {
   return rows.filter((r) => (!from || String(r[0]) >= from) && Number(r[8]) > 0 && Number(r[6]) > 0 && Number(r[1]) > 0)
     .map((r) => { const hold = Number(r[1]) * Number(r[6]), cost = Number(r[8]);
       return { date: String(r[0]).slice(0, 10), v: (hold - cost) / cost * 100, hold: Math.round(hold * 100) / 100, cost }; });
+}
+// 작업 61 (㊹ ②, 11/22 사용자 '기간에 맞춰 바꾸기'): 전략 하나의 기간 손익 = (기간 끝 손익 − 기간 시작 직전 손익).
+//   % 기준은 지금 식 그대로 — 원금 전략(VR 등) = 그날 원금, 매입금액 전략(8Buy·PH01) = 그날 매입금액 — 단 기간 시작 날의 기준으로.
+//   from "" (전체) = 지금 누적 그대로. 시작 전 기록이 없으면 기간 안 첫 기록부터 (since = 그 날짜, 화면에 '○/○부터').
+//   cost = true 면 매매 표 매입금액(costPoints), 아니면 하루 기록 equity(strat·prin). 돌려줌 {amt, pct, since, end} 또는 null. 표시만.
+function perfDelta(rows, trades, sid, prin, from, cost) {
+  const ok = (x) => x !== null && x !== undefined && x !== "" && isFinite(Number(x));
+  let pts;
+  if (cost) pts = costPoints(trades, sid, "").map((x) => ({ date: x.date, pnl: x.hold - x.cost, base: x.cost }));
+  else pts = (rows || []).filter((r) => ok((r.strat || {})[sid])).map((r) => {
+    const pd = (r.prin || {})[sid], pr = ok(pd) ? Number(pd) : Number(prin || 0);
+    return { date: String(r.date).slice(0, 10), pnl: pr > 0 ? Number(r.strat[sid]) - pr : null, base: pr > 0 ? pr : null, v: Number(r.strat[sid]) };
+  });
+  if (!pts.length) return null;
+  const end = pts[pts.length - 1];
+  if (end.pnl == null) return null;
+  if (!from) return { amt: end.pnl, pct: end.base > 0 ? end.pnl / end.base * 100 : null, since: null, end: end.date };
+  let b = null, since = null;
+  for (const x of pts) { if (x.date < from) b = x; else break; }
+  if (!b) { b = pts.find((x) => x.date >= from && x.pnl != null) || null; since = b ? b.date : null; }
+  if (!b || b.pnl == null) return null;
+  const amt = end.pnl - b.pnl;
+  return { amt, pct: b.base > 0 ? amt / b.base * 100 : null, since, end: end.date, base: b.base };
 }
 // 원금 없이 매입금액으로 % 를 보는 전략 id (VR 빼고, 매매 표에 매입금액이 있는 것)
 function costKeys(s, d, keys) {
@@ -2170,8 +2194,15 @@ function viewPerf(s, d) {
   const head = `<div class="row ph-ctl">${segBtns("data-pfperiod", period, PERIODS, "기간")}<span class="grow"></span>${segBtns("data-pfunit", unit, [["pct", "%"], ["usd", "$"]], "단위")}</div>`;
   const last = rows.length ? rows[rows.length - 1] : null;
   const valOf = (k) => last && last.strat && last.strat[k] != null ? Number(last.strat[k]) : null;
-  const sumV = withP.reduce((a, k) => a + (valOf(k) || 0), 0), sumP = withP.reduce((a, k) => a + P[k], 0);
-  const big = withP.length && sumP ? `<div class="row"><b class="num ph-big ${pnlClass(sumV - sumP)}">${signedPct((sumV - sumP) / sumP * 100)}</b><span class="num ${pnlClass(sumV - sumP)}">${signedUsd(sumV - sumP)}</span>
+  // 작업 61: 기간을 고르면 전략별 숫자도 그 기간 변화. 주기 = 전략마다 자기 주기 시작일
+  const fromOf = (k) => period === "cycle" ? perfFrom("cycle", kstToday(), cycleStart(s, d, k)) : from;
+  const deltaOf = (k, cost) => { const f = fromOf(k); return f === null ? null : perfDelta(rows, d.trades, k, P[k], f, cost); };
+  const sinceTxt = (x) => x && x.since ? ` · ${esc(x.since.slice(5).replace("-", "/"))}부터` : "";
+  let sumA = 0, sumB = 0, sumN = 0, sumSince = "";
+  if (period === "all") { const sumV = withP.reduce((a, k) => a + (valOf(k) || 0), 0), sumP0 = withP.reduce((a, k) => a + P[k], 0); sumA = sumV - sumP0; sumB = sumP0; sumN = withP.length; }
+  else for (const k of withP) { const x = deltaOf(k, false); if (x && x.pct != null) { sumA += x.amt; sumB += x.base; sumN++; if (x.since && (!sumSince || x.since < sumSince)) sumSince = x.since; } }
+  const big = sumN && sumB ? `<div class="row"><b class="num ph-big ${pnlClass(sumA)}">${signedPct(sumA / sumB * 100)}</b><span class="num ${pnlClass(sumA)}">${signedUsd(sumA)}</span>
+      ${period !== "all" ? `<span class="small muted">이 기간 변화${sumSince ? " · " + esc(sumSince.slice(5).replace("-", "/")) + "부터" : ""}</span>` : ""}
       ${!sel && withP.length < keys.length ? `<span class="small muted">원금 있는 전략 ${withP.length}개</span>` : ""}</div>` : "";
   let chart;
   if (period === "cycle" && !sel) chart = `<div class="empty">전략을 하나 고르세요</div>`;
@@ -2191,14 +2222,18 @@ function viewPerf(s, d) {
   }
   const list = strat.map((g) => {
     if (withC.includes(g.id)) {                                     // 매입금액 기준: 평가손익 · %
-      const cp = costPoints(d.trades, g.id, ""), lc = cp[cp.length - 1], pnl = lc.hold - lc.cost;
-      return `<button class="lrow ${sel === g.id ? "on" : ""}" data-pfsid="${esc(g.id)}" aria-pressed="${sel === g.id}"><span class="lmain"><b>${esc(stratName(g, (s.plans || {})[g.id]))}</b><span class="small muted">매입금액 기준 · ${esc(lc.date.slice(5).replace("-", "/"))}</span></span>
-      <span class="lright"><span class="num ${pnlClass(pnl)}">${signedUsd(pnl)}</span><span class="num lval ${pnlClass(pnl)}">${signedPct(lc.v)}</span></span></button>`;
+      const cp = costPoints(d.trades, g.id, ""), lc = cp[cp.length - 1];
+      const x = period === "all" ? { amt: lc.hold - lc.cost, pct: lc.v, since: null } : deltaOf(g.id, true), pnl = x ? x.amt : null;
+      return `<button class="lrow ${sel === g.id ? "on" : ""}" data-pfsid="${esc(g.id)}" aria-pressed="${sel === g.id}"><span class="lmain"><b>${esc(stratName(g, (s.plans || {})[g.id]))}</b><span class="small muted">매입금액 기준 · ${esc(lc.date.slice(5).replace("-", "/"))}${sinceTxt(x)}${!x && period === "cycle" ? " · 주기 시작일 모름" : ""}</span></span>
+      <span class="lright"><span class="num ${pnlClass(pnl)}">${x ? signedUsd(pnl) : "-"}</span><span class="num lval ${pnlClass(pnl)}">${x ? signedPct(x.pct) : ""}</span></span></button>`;
     }
     const v = valOf(g.id), p = P[g.id];
-    const amt = v == null ? "-" : p ? signedUsd(v - p) : "$" + money(v), pct = v != null && p ? signedPct((v - p) / p * 100) : "";
-    return `<button class="lrow ${sel === g.id ? "on" : ""}" data-pfsid="${esc(g.id)}" aria-pressed="${sel === g.id}"><span class="lmain"><b>${esc(stratName(g, (s.plans || {})[g.id]))}</b>${p ? "" : '<span class="small muted">원금을 넣으면 % 가 보임</span>'}</span>
-      <span class="lright"><span class="num ${p ? pnlClass(v - p) : ""}">${amt}</span><span class="num lval ${p ? pnlClass(v - p) : ""}">${pct}</span></span></button>`; }).join("");
+    const x = p && period !== "all" ? deltaOf(g.id, false) : null, pv = p && period !== "all" ? (x ? x.amt : null) : (v != null && p ? v - p : null);
+    const amt = p ? (pv == null ? "-" : signedUsd(pv)) : v == null ? "-" : "$" + money(v);
+    const pct = p ? (period === "all" ? (v != null ? signedPct((v - p) / p * 100) : "") : x && x.pct != null ? signedPct(x.pct) : "") : "";
+    const note = !p ? '<span class="small muted">원금을 넣으면 % 가 보임</span>' : period === "all" ? "" : x && x.since ? `<span class="small muted">${esc(x.since.slice(5).replace("-", "/"))}부터</span>` : !x && period === "cycle" ? '<span class="small muted">주기 시작일 모름</span>' : "";
+    return `<button class="lrow ${sel === g.id ? "on" : ""}" data-pfsid="${esc(g.id)}" aria-pressed="${sel === g.id}"><span class="lmain"><b>${esc(stratName(g, (s.plans || {})[g.id]))}</b>${note}</span>
+      <span class="lright"><span class="num ${pnlClass(pv)}">${amt}</span><span class="num lval ${pnlClass(pv)}">${pct}</span></span></button>`; }).join("");
   return `<section class="card">${head}${big}${chart}</section><section class="card list">${list}</section>`;
 }
 // 작업 ㉘-A: '오늘 밤 주문' 카드 — 노트북이 보낸 tonight_status(㉔ E 기준 줄 vs 메리츠 주문내역)를 그대로 보여 준다.
@@ -2619,7 +2654,7 @@ function viewStrategy(s, d, sid, inner) {
       ["평단", money(plan.avg), `보유 ${plan.holding}주 (주문표)`], ["목표가", money(plan.target_price), `평단 × ${1 + Number(plan.target_pct) / 100}`],
       ["직전 종가", money(plan.close), `종가날짜 ${esc(plan.sheet_date)}`]];
     out += `<section class="kpis">${facts.map(([l, v, sub]) => `<div class="card kpi"><span class="small muted">${l}</span><b class="num">${v}</b><span class="muted" style="font-size:12px">${sub}</span></div>`).join("")}</section>`;
-    if (isPh01(g)) out += `<div class="card"><div class="row between"><h2>낙폭 단계</h2><span class="small muted">보기만 · 바꾸려면 세 사람 합의 뒤 ph01-bands (ADR 0037·0060)</span></div>
+    if (isPh01(g)) out += `<div class="card"><div class="row between"><h2>낙폭 단계</h2><span class="small muted">보기만 · 바꾸려면 노트북 ph01-bands (사유 1차 → confirm-change 2차, ADR 0078·0060)</span></div>
       <table class="small"><thead><tr><th>구간 (전날 종가 대비 하락)</th><th>누적 B</th></tr></thead><tbody>${phRowsOf(g.bands).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table>
       ${g.bands && g.bands.length ? (inner ? "" : `<div class="small" style="margin-top:6px">기준 <span class="num">${money((s.closes || {})[g.symbol] || plan.close)}</span> (직전 종가)</div>${bandRows(g, (s.closes || {})[g.symbol] || plan.close)}`) : `<div class="small muted">설정 없음 — 낙폭 매수 안 함 (V4.0 줄만)</div>`}</div>`;
     out += `<div class="card"><div class="row between"><h2>회차 진행</h2><span class="small muted">T ${plan.T} / ${Number(plan.splits)} · 절반 넘으면 후반전, ${Number(plan.splits) - 1} 넘으면 소진(리버스모드)</span></div>${tBar(Number(plan.T), Number(plan.splits))}</div>`;
@@ -2656,7 +2691,7 @@ function vrConfCard(g, s) {
   rows.push(["자동 전환 (예수금 기준)", c.auto && c.auto.on ? `켜짐 — 메리츠 달러 예수금 ≥ $${money(c.auto.threshold)} 이면 적립식, 아니면 거치식` : "꺼짐"]);
   if (Number(c.inflow_wait) > 0) rows.push(["들어온 돈 (다음 경계에 적립)", "$" + money(c.inflow_wait)]);
   if (ps && ps.on) rows.push([`수익 ${Number(ps.pct)}% → ${esc(ps.to)}`, (ps.rows || []).map((r) => `${esc(r.account)} 옮길 돈 $${money(r.due)}`).join(" · ")]);
-  return `<div class="card"><div class="row between"><h2>VR 설정</h2><span class="small muted">보기만 · 바꾸기는 합의 뒤 명령으로, 다음 주기 시작에 (ADR 0037·0061)</span></div>
+  return `<div class="card"><div class="row between"><h2>VR 설정</h2><span class="small muted">보기만 · 바꾸기는 노트북 명령(사유 1차 → confirm-change 2차)으로, 다음 주기 시작에 (ADR 0078·0061)</span></div>
     <table class="small"><tbody>${rows.map(([a, b]) => `<tr><td class="muted">${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 const VR_TARGET_OPTS = [[260, "260주차 (5년)"], [520, "520주차 (10년)"], [780, "780주차 (15년)"], [1040, "1040주차 (20년)"]];
@@ -3014,7 +3049,7 @@ function vrModeSection() {
   const m = S.vrMode || "accum";
   return `<div class="small"><span class="muted">VR 종류:</span> ${VR_MODES.map(([k, t, sub]) =>
     `<button type="button" class="btn small ${m === k ? "primary" : ""}" data-vrmode="${k}">${t} <span style="opacity:.75">(${sub})</span></button>`).join(" ")}
-    <div class="muted">한도는 가이드 값(적립 75% · 거치 50% · 인출 25%) — 고칠 수 있음. 진행 중 VR 의 종류 바꾸기는 합의 뒤 명령 vr-mode 로, 다음 주기 시작에 적용 (매뉴얼 2.3).</div></div>`;
+    <div class="muted">한도는 가이드 값(적립 75% · 거치 50% · 인출 25%) — 고칠 수 있음. 진행 중 VR 의 종류 바꾸기는 명령 vr-mode(사유 1차 → confirm-change 2차)로, 다음 주기 시작에 적용 (매뉴얼 2.3).</div></div>`;
 }
 function vrModeApply(m) {
   S.vrMode = m;
@@ -3328,7 +3363,7 @@ function myStrategies(s) {
           ${g.active ? (S.stopAsk === g.id
             ? `<span class="row small"><b class="sell">비상 정지할까요?</b><button class="btn danger" data-stop="${esc(g.id)}" ${dis}>정지</button><button class="btn" data-stopno="1" ${dis}>취소</button>${syncBadge("strat:" + g.id)}</span>`
             : `<span class="row small"><span class="chip ok">켜짐</span><button class="btn danger" data-stopask="${esc(g.id)}" ${dis}>⛔ 비상 정지</button>${syncBadge("strat:" + g.id)}</span>`)
-            : `<span class="row small"><span class="chip bad" title="다시 켜기는 계좌 주인·관리자·공동 운영자 합의 (ADR 0037)">꺼짐 · 다시 켜기는 합의</span>${syncBadge("strat:" + g.id)}</span>`}</div>
+            : `<span class="row small"><span class="chip bad" title="다시 켜기 = 제안(사유, 1차) → 적용 다시 확인(2차) (ADR 0078)">꺼짐 · 다시 켜기는 이중 확인</span>${syncBadge("strat:" + g.id)}</span>`}</div>
         ${cycleBanner(s, g)}
         ${S.editSid === g.id ? changeForm(g, accs) : `<div class="row"><button class="btn" data-propose="${esc(g.id)}" ${dis}>✍ 수정·다시 켜기 제안</button></div>`}
         <div class="row small"><span class="muted">계좌</span><span>${esc(ACC_NAME[g.account] || g.account)}</span></div>
@@ -3336,7 +3371,7 @@ function myStrategies(s) {
         : `<div class="empty">아직 전략이 없습니다. <button class="btn primary" data-tab="addstrat">전략 추가</button></div>`}
     </div>
 ` + (strat.length ? `<div class="small muted">전략 이름을 누르면 상세(보유·주문·기록)를 봅니다.<br>
-    <b>절대 규칙</b>: 진행 중인 전략의 값·규칙 수정, 다시 켜기, 계좌 옮기기는 계좌 주인·관리자·공동 운영자 <b>모두 합의</b>해야 합니다. 이상이 보이면 누구나 <b>비상 정지</b>만 바로 할 수 있습니다.</div>` : "") + cmdList("strategy");
+    <b>절대 규칙</b>: 진행 중인 전략의 값·규칙 수정, 다시 켜기, 계좌 옮기기는 <b>단독 결정 + 이중 확인</b> — '수정·다시 켜기 제안'에 내용과 사유를 적고(1차), '수정 확인'에서 '적용' → '확인 — 적용'을 다시 눌러야(2차) 바뀝니다. <b>비상 정지</b>는 바로 됩니다.</div>` : "") + cmdList("strategy");
 }
 // 무한매수 싸이클 관문 (사용자 11/03): 전량 매도로 싸이클이 끝나면 규칙을 정할 때까지 새 매수 멈춤
 function cycleBanner(s, g) {
@@ -3344,15 +3379,15 @@ function cycleBanner(s, g) {
   if (!c || !(c.real || c.mock)) return "";
   const dis = isSyncing("strat:" + g.id) ? "disabled" : "";
   return `<div class="card warn-note" style="margin:6px 0"><b>🔁 싸이클 ${c.no} 끝</b> <span class="small">(전량 매도${c.ended ? ", 미국 " + esc(c.ended) : ""}${c.real ? "" : " · 모의만"})</span>
-    <div class="small">새 싸이클 규칙을 정할 때까지 이 전략의 <b>새 매수를 멈춥니다</b>. 종전 규칙 계속은 당사자 누구나, 새 규칙은 합의로 정합니다.</div>
-    <div class="row"><button class="btn primary" data-cycle-same="${esc(g.id)}" ${dis}>종전 규칙으로 계속</button>${syncBadge("strat:" + g.id)}<button class="btn" data-propose="${esc(g.id)}" data-cyclenew="1" ${dis}>새 규칙 제안 (합의)</button></div></div>`;
+    <div class="small">새 싸이클 규칙을 정할 때까지 이 전략의 <b>새 매수를 멈춥니다</b>. 종전 규칙 계속은 바로, 새 규칙은 제안(사유) → 적용 다시 확인으로 정합니다.</div>
+    <div class="row"><button class="btn primary" data-cycle-same="${esc(g.id)}" ${dis}>종전 규칙으로 계속</button>${syncBadge("strat:" + g.id)}<button class="btn" data-propose="${esc(g.id)}" data-cyclenew="1" ${dis}>새 규칙 제안 (이중 확인)</button></div></div>`;
 }
 function allStrategiesFlat() {
   return allStrategies(S.snap ? S.snap.summary : {}, true);
 }
 function changeForm(g, accs) {
   return `<form id="f-change" data-sid="${esc(g.id)}" class="card" style="gap:10px;background:var(--soft)">
-    <b class="small">${esc(g.id)} 수정 제안 — 당사자(계좌 주인·관리자·공동 운영자) 모두 동의하면 계좌 주인이 적용합니다</b>
+    <b class="small">${esc(g.id)} 수정 제안 (1차 기록) — 보내도 바로 바뀌지 않고, '수정 확인'에서 '적용' → '확인 — 적용'(2차)을 눌러야 바뀝니다</b>
     ${!g.active ? `<label class="inl"><input type="checkbox" id="ch-on" checked> 다시 켜기</label>` : ""}
     <label>계좌<select id="ch-acc">${accs.map(([aid, a]) => `<option value="${esc(aid)}" ${aid === g.account ? "selected" : ""}>${esc(ACC_NAME[aid] || a.name)}</option>`).join("")}</select></label>
     ${g.kind === "dynamic" && g.params ? `<label class="inl"><input type="checkbox" id="ch-params" ${S.chParams ? "checked" : ""}> 단계·손절·익절 값 바꾸기</label>
@@ -3361,30 +3396,32 @@ function changeForm(g, accs) {
     ${(((S.snap || {}).summary || {}).cycle_gates || {})[g.id] && (S.snap.summary.cycle_gates[g.id].real || S.snap.summary.cycle_gates[g.id].mock)
       ? `<label>새 싸이클 규칙 (예: 30분할 · 목표 15% · 1회 매수금 $600)<input type="text" id="ch-cycle" maxlength="200" ${S.cycleNew ? "required" : ""}></label>` : ""}
     ${g.kind === "sheet" ? `<div class="grid2">${orderMethodSelect("ch-om", g.order_method, g.twap_hour)}</div>
-      <div class="small muted">지금 주문 방법: ${esc(orderMethodText(g.order_method, g.twap_hour))} — 진행 중 전략이라 당사자 모두 동의해야 바뀝니다 (ADR 0037)</div>` : ""}
+      <div class="small muted">지금 주문 방법: ${esc(orderMethodText(g.order_method, g.twap_hour))} — 진행 중 전략이라 이중 확인 뒤에 바뀝니다 (ADR 0078)</div>` : ""}
     <label class="inl"><input type="checkbox" id="ch-sess" ${S.chSess ? "checked" : ""}> 운용 장 · 주문 방법 바꾸기 <span class="small muted">지금: ${esc(sessText(sessOf(g)))}</span></label>
     ${S.chSess && S.sessSel.ch && S.sessSel.ch.sid === g.id ? sessEditor("ch") : ""}
-    <label>이유 (왜 바꾸는지 — 당사자에게 보입니다)<textarea id="ch-note" rows="2" maxlength="500" required></textarea></label>
+    <label>사유 (왜 바꾸는지 — 1차 기록에 남습니다)<textarea id="ch-note" rows="2" maxlength="500" required></textarea></label>
     <div class="row"><span class="grow"></span><button type="button" class="btn" data-propose-cancel="1">취소</button><button class="btn primary">제안 보내기</button></div>
   </form>`;
 }
 function viewConsensus() {
   const list = S.changes || [];
-  const head = `<div class="card small muted"><div>진행 중인 전략의 값 수정·다시 켜기·계좌 옮기기는 <b>계좌 주인 + 관리자 + 공동 운영자 모두 동의</b>해야 하고, 모두 동의하면 <b>계좌 주인</b>이 '적용'을 누릅니다 (절대 규칙). 비상 정지는 '내 전략'에서 누구나 바로 할 수 있습니다.</div></div>`;
+  const head = `<div class="card small muted"><div>진행 중인 전략의 값 수정·다시 켜기·계좌 옮기기는 <b>단독 결정 + 이중 확인</b>입니다 (ADR 0078): '내 전략 → 수정·다시 켜기 제안'에 내용과 사유를 적으면 <b>1차 기록</b>(아직 안 바뀜), 여기서 <b>계좌 주인</b>이 '적용' → '확인 — 적용'을 다시 누르면 <b>2차 확인</b>으로 바뀝니다. 비상 정지는 '내 전략'에서 바로 됩니다.</div></div>`;
   if (!list.length) return head + `<div class="card"><div class="empty">아직 제안이 없습니다. '내 전략'에서 '수정·다시 켜기 제안'을 누르세요.</div></div>`;
-  const ST = { open: ["합의 중", "warn"], applied: ["적용됨", "ok"], rejected: ["반대로 끝남", "bad"], cancelled: ["취소", ""] };
+  const ST = { open: ["2차 확인 대기", "warn"], applied: ["적용됨", "ok"], rejected: ["취소", "bad"], cancelled: ["취소", ""] };
   return head + list.map((c) => {
-    const req = c.required || [], ap = c.approvals || {}, n = req.filter((u) => ap[u]).length;
-    const mine = req.includes(S.user.id) && !ap[S.user.id] && c.status === "open";
-    const ready = c.status === "open" && n === req.length;
     const st = ST[c.status] || [c.status, ""];
+    const mineOpen = c.status === "open" && c.owner_id === S.user.id;
+    const asking = S.applyAsk === c.id;
     return `<div class="card"><div class="row between"><b>#${c.id} ${esc(c.strategy_id)}</b><span class="chip ${st[1]}">${st[0]}</span></div>
-      <div>${esc(c.summary || "")}</div>${c.note ? `<div class="small muted">이유: ${esc(c.note)}</div>` : ""}
-      <div class="small">제안: ${esc(nameOf(c.created_by))} · ${when(c.created_at)} · 동의 <b>${n}/${req.length}</b> (${req.map((u) => `${esc(nameOf(u))} ${ap[u] ? "✅" : "⏳"}`).join(", ")})</div>
+      <div>${esc(c.summary || "")}</div>${c.note ? `<div class="small muted">사유: ${esc(c.note)}</div>` : `<div class="small bad">사유 없음 — 적용할 수 없습니다 (다시 제안)</div>`}
+      <div class="small">1차 기록: ${esc(nameOf(c.created_by))} · ${when(c.created_at)}</div>
       ${c.result ? `<div class="small muted">결과: ${esc(c.result)}</div>` : ""}
-      ${mine ? `<div class="row"><button class="btn primary" data-agree="${c.id}">동의</button><button class="btn danger" data-disagree="${c.id}">반대</button></div>` : ""}
-      ${ready && c.owner_id === S.user.id ? `<div class="row"><b class="small">모두 동의했습니다</b><button class="btn primary" data-apply="${c.id}" data-sid="${esc(c.strategy_id)}">적용</button></div>`
-        : ready ? `<div class="small">모두 동의 — 계좌 주인이 '적용'을 누르면 바뀝니다</div>` : ""}</div>`; }).join("");
+      ${mineOpen && c.note ? (asking
+        ? `<div class="card warn-note" style="margin:6px 0"><b>2차 확인</b> — 정말 적용할까요?<div>${esc(c.summary || "")}</div><div class="small">사유: ${esc(c.note)}</div>
+            <div class="row"><button class="btn primary" data-apply2="${c.id}" data-sid="${esc(c.strategy_id)}">확인 — 적용</button><button class="btn" data-applyno="1">그만두기</button></div></div>`
+        : `<div class="row"><button class="btn primary" data-apply="${c.id}">적용</button><button class="btn danger" data-disagree="${c.id}">취소</button></div>`)
+        : mineOpen ? `<div class="row"><button class="btn danger" data-disagree="${c.id}">취소</button></div>`
+        : c.status === "open" ? `<div class="small">계좌 주인이 2차 확인하면 바뀝니다</div>` : ""}</div>`; }).join("");
 }
 function addStrategy(s) {
   const accs = Object.entries(s.accounts || {});
@@ -3396,7 +3433,7 @@ function addStrategy(s) {
     <div class="card small" style="border-left:4px solid var(--accent)">📜 새 전략은 <b>투자헌법</b>에 맞아야 합니다 — 특히 제3조 생존 우선(퇴출될 위험 금지)·제4조 적극적 투자는 정해진 한도 안에서. <button class="btn ghost small" data-tab="constitution">투자헌법 보기</button></div>
     <div class="card"><h2>${S.addMock ? "투자 전략 연구" : "전략 추가"} <span class="chip ${S.addMock ? "" : "warn"}">${S.addMock ? "가투 전용" : "운영 전략 (메리츠)"}</span></h2>
       <div class="small muted">${S.addMock
-        ? "여기서 만든 전략은 <b>가투(가상 투자) 전용</b>입니다 — 메리츠 주문·자산 합계에 들어가지 않고 매일 가상으로만 돌며 '가투 현황'·'가투 매매 기록'에 쌓입니다. 메리츠에서 운영하려면 '수정 합의'로 정합니다."
+        ? "여기서 만든 전략은 <b>가투(가상 투자) 전용</b>입니다 — 메리츠 주문·자산 합계에 들어가지 않고 매일 가상으로만 돌며 '가투 현황'·'가투 매매 기록'에 쌓입니다. 메리츠에서 운영하려면 '수정·다시 켜기 제안'(이중 확인)으로 정합니다."
         : "여기서 만든 전략은 <b>운영 전략</b>입니다 — 메리츠 주문·오늘 밤 주문·자산 합계에 들어갑니다. 새 아이디어를 먼저 시험하려면 '가투 → 투자 전략 연구'를 쓰세요. <b>원칙: VR 과 무한매수는 다른 계좌에서</b> 운용합니다 (계좌가 부족해 같이 쓰면 달러 예수금은 VR Pool 먼저)."}</div>
       <form id="f-str" style="display:flex;flex-direction:column;gap:10px">
         <div class="row">${ADD_KINDS.map(([k, t, sub]) =>
@@ -3558,7 +3595,7 @@ function viewSessions(s) {
       <li>가격 범위: 기준가에서 30% 넘게 벗어난 주문은 메리츠가 거부합니다 — 이 시스템은 28% 에서 '거부 예상'으로 미리 알립니다.</li>
       <li>데이장 동안 메리츠 현재가는 실시간이 아닙니다 (전날 종가 그대로) — 실시간 감시 전략은 정규장에서.</li>
       <li>서머타임(3월 둘째 일요일~11월 첫째 일요일)에는 한국 시간이 1시간 빨라집니다.</li>
-      <li>전략의 '운용 장'은 지금은 표시·기록용입니다 — 주문 시각을 바꾸려면 따로 합의합니다 (ADR 0053·0037).</li></ul></div>
+      <li>전략의 '운용 장'은 지금은 표시·기록용입니다 — 주문 시각을 바꾸려면 제안 → 이중 확인으로 합니다 (ADR 0053·0078).</li></ul></div>
     ${strat.length ? `<div class="card"><h2>전략별 운용 장</h2>${strat.map((g) => `<div class="strat"><b>${esc(stratName(g, (s.plans || {})[g.id]))} <span class="muted small">${esc(g.symbol)} · ${esc(kindKo(g.kind))}${g.mock_only ? " · 가투 전용" : ""}</span></b>${sessLine(g)}</div>`).join("")}</div>` : ""}`;
 }
 // ── 주문표 달력: 실행일(미국 장 날짜)을 고르면 그날 주문표·모의 체결 ──
@@ -3680,7 +3717,7 @@ function viewConstitution(s) {
       <div class="small" style="line-height:1.7">
         • 투자헌법은 자동매매 모든 전략의 <b>절대 원칙</b>입니다. 헌법에 반하는 투자는 하지 않습니다.<br>
         • 수정은 <b>매년 1월에 한 번만</b>, 계좌 주인·관리자·공동 운영자 <b>전원 합의</b>로 합니다.<br>
-        • 진행 중인 전략의 값 수정도 합의로만 합니다 (전략 → 수정 합의).</div>
+        • 진행 중인 전략의 값 수정은 단독 결정 + 이중 확인으로 합니다 (전략 → 수정 확인, ADR 0078).</div>
       <div class="row" style="margin-top:8px"><span class="chip ${jan ? "warn" : ""}">${esc(next)}</span></div></div>`;
 }
 // ── 매매 표 (사용자 11/03 설계): 1행 라벨 · 2행 합계 · 3행부터 시작일부터.
@@ -4469,11 +4506,21 @@ function stEquityCard(s, d, scope, acc) {
   const svg = maps.length ? drawLines(rows.map((r) => r.date), maps, "usd", "자산 추이", { right: ["cum"], marks }) : "";   // 누적 확정손익 = 오른쪽 축
   const drawn = rows.filter((r) => maps.some(([, , , m]) => m[r.date] != null)).map((r) => r.date);
   const last = (k) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null) return rows[i][k]; return null; };
+  // 작업 61: 고른 기간의 전략별 손익 (금액 · %) — 폰 수익률과 같은 계산(perfDelta). 전체 = 지금 누적
+  const P = prinNow(s), cks = costKeys(s, d, stStrats(s, acc).map((g) => g.id));
+  const per = stStrats(s, acc).map((g) => {
+    const cost = cks.includes(g.id);
+    if (!cost && !(P[g.id] > 0)) return "";
+    const x = perfDelta(d.equity || [], d.trades, g.id, P[g.id], from, cost);
+    if (!x) return "";
+    return `${esc(stratName(g, (s.plans || {})[g.id]))} <b class="num ${pnlClass(x.amt)}">${signedUsd(x.amt)}</b>${x.pct != null ? ` <span class="num ${pnlClass(x.amt)}">${signedPct(x.pct)}</span>` : ""}${x.since ? ` <span class="muted">(${esc(x.since.slice(5).replace("-", "/"))}부터)</span>` : ""}`;
+  }).filter(Boolean);
   return `<section class="card eqcard" aria-label="자산 추이"><div class="row between"><h2>자산 추이</h2>
       <div class="row" style="gap:6px">${ST_LINES.map(([k, l, c]) => `<button class="chip eqchip ${on.some((x) => x[0] === k) ? "on" : ""}" data-steqline="${k}" style="--c:${c}"><i></i>${esc(l)}</button>`).join("")}
       ${segBtns("data-steqp", period, [["all", "전체"], ["year", "올해"], ["month", "한 달"]], "기간")}</div></div>
     ${svg ? svg + flowNote(marks, drawn) : `<div class="empty">${on.length ? "이 기간 기록이 없습니다." : "그릴 선을 하나 이상 고르세요."}</div>`}
     <div class="small">${ST_LINES.map(([k, l]) => { const v = last(k); return `${esc(l)} <b class="num ${k === "cum" ? pnlClass(v) : ""}">${v == null ? "-" : k === "cum" ? signedUsd(v) : "$" + money(v)}</b>`; }).join(" · ")} <span class="muted">· 하루 기록(종가)${on.some(([k]) => k === "cum") && on.length > 1 ? " · 누적 확정손익은 오른쪽 축" : ""}</span></div>
+    ${per.length ? `<div class="small st-eq-per">${period === "all" ? "전략별 누적" : "전략별 이 기간"}: ${per.join(" · ")}</div>` : ""}
   </section>`;
 }
 // 운용 상태: 전략마다 한 줄 — 지금가(또는 종가) · 평단 대비 · 다음 지점까지 · 소진 · 현금 비중 · 회차
@@ -4547,7 +4594,27 @@ function stMonthlyCard(scope) {
     <div class="scroll"><table class="st-mon"><thead><tr><th>달</th><th>확정손익</th><th class="n">금액</th><th class="n">익절 / 손절</th><th class="n">승률</th></tr></thead>
     <tbody>${body}<tr class="sum"><td>합계</td><td></td><td class="n num ${pnlClass(tn)}">${signedUsd(tn)}</td><td class="n num"><span class="buy">${tp}</span> / <span class="sell">${tl}</span></td><td class="n num">${wr(tp, tl)}</td></tr></tbody></table></div></section>`;
 }
-// 위험 지표: 계좌별·전체 낙폭(하루 기록), 8Buy 남은 매수 횟수, VR Pool 남은 %. 원칙 엔진(ADR 0070) 알림 자리는 비워 둠
+// 작업 60 (11/22 사용자 '넣기'): 하루 기록 equity.json 의 cash {계좌: 달러 예수금} 중 가장 적었던 날. 3일 미만이면 '기록 쌓는 중'
+function stCashLow(rows, a) {
+  let n = 0, min = null, date = "";
+  for (const r of rows || []) {
+    const c = r && r.cash;
+    if (!c || typeof c !== "object") continue;
+    let v;
+    if (a === "all") { const vals = Object.values(c).map(Number).filter((x) => isFinite(x)); if (!vals.length) continue; v = vals.reduce((x, y) => x + y, 0); }
+    else { if (c[a] == null || !isFinite(Number(c[a]))) continue; v = Number(c[a]); }
+    n++;
+    if (min == null || v < min) { min = v; date = r.date || ""; }
+  }
+  return { n, min, date, ready: n >= 3 };
+}
+function stCashLowCell(rows, a) {
+  const c = stCashLow(rows, a);
+  if (!c.n) return `<td class="n small muted">기록 없음</td>`;
+  if (!c.ready) return `<td class="n small muted">기록 쌓는 중 (${c.n}일)</td>`;
+  return `<td class="n num">$${money(c.min, 0)}<span class="small muted">${c.date ? esc(c.date.slice(5).replace("-", "/")) : ""}</span></td>`;
+}
+// 위험 지표: 계좌별·전체 낙폭(하루 기록), 현금 가장 적은 날(작업 60), 8Buy 남은 매수 횟수, VR Pool 남은 %. 원칙 엔진(ADR 0070) 알림 자리는 비워 둠
 function stRiskCard(s, d, scope, acc, st) {
   const rows = d.equity || [];
   const accs = acc === "all" ? ["all", ...new Set(rows.flatMap((r) => Object.keys(r.acc || {})))] : [acc];
@@ -4556,7 +4623,7 @@ function stRiskCard(s, d, scope, acc, st) {
     const dd = stDrawdown(stEquityRows(s, d, sc, a), null);
     return `<tr><td>${a === "all" ? "전체" : esc(ACC_NAME[a] || a)}</td><td class="n num ${dd.cur < 0 ? "sell" : ""}">${dd.n ? signedPct(dd.cur, 1) : "-"}</td>
       <td class="n num ${dd.mdd < 0 ? "sell" : ""}">${dd.n ? signedPct(dd.mdd, 1) : "-"}<span class="small muted">${dd.mddDate ? esc(dd.mddDate.slice(5).replace("-", "/")) : ""}</span></td>
-      <td class="n num">${dd.n ? "$" + money(dd.peak, 0) : "-"}<span class="small muted">${dd.peakDate ? esc(dd.peakDate.slice(5).replace("-", "/")) : ""}</span></td></tr>`;
+      <td class="n num">${dd.n ? "$" + money(dd.peak, 0) : "-"}<span class="small muted">${dd.peakDate ? esc(dd.peakDate.slice(5).replace("-", "/")) : ""}</span></td>${stCashLowCell(rows, a)}</tr>`;
   }).join("");
   const boxes = stStrats(s, acc).map((g) => {
     const plan = (s.plans || {})[g.id], vr = (s.vr || {})[g.id], nm = esc(stratName(g, plan));
@@ -4575,7 +4642,7 @@ function stRiskCard(s, d, scope, acc, st) {
     return "";
   }).join("");
   return `<section class="card" aria-label="위험 지표"><h2>위험 지표</h2>
-    <div class="scroll"><table class="st-ops"><thead><tr><th>계좌</th><th class="n">지금 낙폭</th><th class="n">최대 낙폭 (MDD)</th><th class="n">최고 평가금</th></tr></thead><tbody>${ddRows}</tbody></table></div>
+    <div class="scroll"><table class="st-ops"><thead><tr><th>계좌</th><th class="n">지금 낙폭</th><th class="n">최대 낙폭 (MDD)</th><th class="n">최고 평가금</th><th class="n" title="하루 기록(10:00 메리츠 맞춤 값)의 달러 예수금이 가장 적었던 날 — 11/29부터 쌓임">현금 가장 적은 날</th></tr></thead><tbody>${ddRows}</tbody></table></div>
     ${boxes ? `<div class="st-risk">${boxes}</div>` : ""}
     <div id="st-rules" hidden></div>
   </section>`;
@@ -5004,16 +5071,18 @@ function bind() {
     if (!parts.length) { S.msg = { bad: true, text: "바꿀 내용이 없습니다" }; render(); return; }
     const r = await sb.rpc("propose_change", { p_owner: owner(), p_strategy: sid, p_change: change, p_summary: parts.join(" / "),
       p_note: document.getElementById("ch-note").value.trim() });
-    S.msg = r.error ? { bad: true, text: "제안 실패: " + ko(r.error.message) } : { text: "제안했습니다. 당사자 모두 '수정 합의'에서 동의하면 계좌 주인이 적용합니다." };
+    S.msg = r.error ? { bad: true, text: "제안 실패: " + ko(r.error.message) } : { text: "1차 기록했습니다 (아직 안 바뀜). '수정 확인'에서 '적용' → '확인 — 적용'을 누르면 바뀝니다." };
     if (!r.error) { S.editSid = null; S.chSess = false; S.tab = "consensus"; }
     await refresh(); };
   document.querySelectorAll("[data-agree],[data-disagree]").forEach((b) => b.onclick = async () => {
     const agree = !!b.dataset.agree, id = Number(b.dataset.agree || b.dataset.disagree);
     const r = await sb.rpc("decide_change", { p_id: id, p_agree: agree });
-    S.msg = r.error ? { bad: true, text: ko(r.error.message) } : { text: agree ? "동의했습니다." : "반대했습니다 — 이 제안은 끝납니다." };
+    S.msg = r.error ? { bad: true, text: ko(r.error.message) } : { text: agree ? "동의했습니다." : "취소했습니다 — 이 제안은 적용되지 않습니다." };
     await refresh(); });
-  document.querySelectorAll("[data-apply]").forEach((b) => b.onclick = () =>
-    send("set_strategy", { id: b.dataset.sid, apply_change: Number(b.dataset.apply) }));
+  document.querySelectorAll("[data-apply]").forEach((b) => b.onclick = () => { S.applyAsk = Number(b.dataset.apply); render(); });   // ADR 0078: 1번 누름 = 확인 창
+  document.querySelectorAll("[data-applyno]").forEach((b) => b.onclick = () => { S.applyAsk = null; render(); });
+  document.querySelectorAll("[data-apply2]").forEach((b) => b.onclick = () => { S.applyAsk = null;                                  // 2차 확인 → 엔진도 confirm2 를 확인
+    send("set_strategy", { id: b.dataset.sid, apply_change: Number(b.dataset.apply2), confirm2: true }); });
   const bam = document.getElementById("b-act-me");
   if (bam) bam.onclick = () => { S.actAs = null; try { localStorage.removeItem("actAs"); } catch (e) {} refresh(); };
   document.querySelectorAll("[data-stopask]").forEach((b) => b.onclick = () => { S.stopAsk = b.dataset.stopask; render(); });
