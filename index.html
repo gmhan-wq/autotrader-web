@@ -733,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-11-29b";
+const APP_VERSION = "2026-11-30a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -2170,7 +2170,8 @@ function viewStrategyPhone(s, d, g) {
       <span class="row"><b class="num ph-big ${pnlClass(n.pnl)}">${signedUsd(n.pnl)}</b><span class="num ${pnlClass(n.pct)}">${signedPct(n.pct)}</span></span>
       <span class="small">실현 <span class="num ${pnlClass(g.realized)}">${signedUsd(g.realized)}</span>${n.live && n.vsClose != null ? ` · 어제 종가 대비 <span class="num ${pnlClass(n.vsClose)}">${signedPct(n.vsClose)}</span>` : ""}</span></section>`; });
   const c = vr ? vrCash(g, vr) : null, [bU] = plan ? unitView(plan) : [null];
-  const facts = plan ? [["보유", g.qty + "주"], ["평단", g.avg ? money(g.avg) : "-"], ["잔금", "$" + money(g.cash)], ["1회 B", bU == null ? "-" : "$" + money(bU)], ["목표가", money(plan.target_price)], ["★지점", money(plan.star_price)]]
+  const facts = plan ? [["보유", g.qty + "주"], ["평단", g.avg ? money(g.avg) : "-"], ["잔금", "$" + money(g.cash)], ["1회 B", bU == null ? "-" : "$" + money(bU)],
+      plan.mode === "reverse" ? ["리버스 끝", money(plan.exit_price)] : ["목표가", money(plan.target_price)], ["★지점", money(plan.star_price)]]
     : vr ? [["보유", g.qty + "주"], ["V", money(vr.V)], ["최소", money(vr.min)], ["최대", money(vr.max)], ["주기 시작 Pool", c.start != null ? "$" + money(c.start) : "-"], ["남은 현금", c.left != null ? "$" + money(c.left) : "-"]]
     : [["보유", g.qty + "주"], ["평단", g.avg ? money(g.avg) : "-"], ["잔금", "$" + money(g.cash)]];
   out += `<section class="ph-facts">${facts.map(([k, v]) => `<div class="card"><span class="small muted">${esc(k)}</span><b class="num">${esc(v)}</b></div>`).join("")}</section>`;
@@ -2649,9 +2650,12 @@ function viewStrategy(s, d, sid, inner) {
     <span class="sym num">${esc(g.symbol)}</span><h2>${esc(stratName(g, plan))}</h2><span class="chip ${g.active ? "ok" : ""}">${g.active ? (g.mock_only ? "켜짐 · 가투 전용" : "켜짐") : "꺼짐"}</span>${liveLine(g)}</div>`;
   if (plan) {
     const [bU, bNote] = unitView(plan);
+    const rev = plan.mode === "reverse";     // 11/30: 리버스는 별지점 = 직전 5거래일 종가 평균 · 목표가 대신 리버스 끝 가격
     const facts = [["1회매수시도 B", bU == null ? "-" : money(bU) + unitCalcTag(bNote), esc(bNote || "잔금 ÷ (분할수 − T)")], ["현재 회차 T", plan.T, `${Number(plan.splits)}분할 · ${plan.phase}`],
-      ["★%", (Number(plan.star_pct) > 0 ? "+" : "") + plan.star_pct + "%", `목표 ${Number(plan.target_pct)}% × (1 − 2T/분할수)`], ["★지점", money(plan.star_price), "평단 × (1 + ★%)"],
-      ["평단", money(plan.avg), `보유 ${plan.holding}주 (주문표)`], ["목표가", money(plan.target_price), `평단 × ${1 + Number(plan.target_pct) / 100}`],
+      rev ? ["★%", "-", "리버스모드엔 없음"] : ["★%", (Number(plan.star_pct) > 0 ? "+" : "") + plan.star_pct + "%", `목표 ${Number(plan.target_pct)}% × (1 − 2T/분할수)`],
+      ["★지점", money(plan.star_price), rev ? (plan.star_price == null ? "리버스 1일째 — MOC 매도만" : "리버스: 직전 5거래일 종가 평균") : "평단 × (1 + ★%)"],
+      ["평단", money(plan.avg), `보유 ${plan.holding}주 (주문표)`],
+      rev ? ["리버스 끝 가격", money(plan.exit_price), `종가가 평단 × ${1 - Number(plan.target_pct) / 100} 위면 일반모드로`] : ["목표가", money(plan.target_price), `평단 × ${1 + Number(plan.target_pct) / 100}`],
       ["직전 종가", money(plan.close), `종가날짜 ${esc(plan.sheet_date)}`]];
     out += `<section class="kpis">${facts.map(([l, v, sub]) => `<div class="card kpi"><span class="small muted">${l}</span><b class="num">${v}</b><span class="muted" style="font-size:12px">${sub}</span></div>`).join("")}</section>`;
     if (isPh01(g)) out += `<div class="card"><div class="row between"><h2>낙폭 단계</h2><span class="small muted">보기만 · 바꾸려면 노트북 ph01-bands (사유 1차 → confirm-change 2차, ADR 0078·0060)</span></div>
@@ -2863,8 +2867,12 @@ function vrProgressAndChartCard(s, d, g, vr, rowsOverride, kind = "real", bare =
 }
 function lineWhy(l, p) {
   const px = Number(l.price);
-  if (l.side === "SELL") return Math.abs(px - Number(p.target_price)) < 0.02 ? `목표가 +${Number(p.target_pct)}% 나머지` : Math.abs(px - Number(p.star_price)) < 0.02 ? "★지점 쿼터매도 (보유 ÷ 4)" : "매도";
-  if (Math.abs(px - Number(p.star_price) + 0.01) < 0.02) return "★지점 − 0.01 매수";
+  const rev = p.mode === "reverse";
+  if (l.side === "SELL") {
+    if (rev) return l.kind === "MOC" ? `리버스: 보유 ÷ ${Number(p.splits) / 2} MOC 매도` : Math.abs(px - Number(p.star_price)) < 0.02 ? `리버스: 별지점 LOC 매도 (보유 ÷ ${Number(p.splits) / 2})` : "매도";
+    return Math.abs(px - Number(p.target_price)) < 0.02 ? `목표가 +${Number(p.target_pct)}% 나머지` : Math.abs(px - Number(p.star_price)) < 0.02 ? "★지점 쿼터매도 (보유 ÷ 4)" : "매도";
+  }
+  if (Math.abs(px - Number(p.star_price) + 0.01) < 0.02) return rev ? "리버스: 별지점 − 0.01 매수 (잔금 ÷ 4)" : "★지점 − 0.01 매수";
   if (px > Number(p.close)) return "종가 위 매수";
   return `아래 가격 사다리 (종가 −${((1 - px / Number(p.close)) * 100).toFixed(0)}%)`;
 }
@@ -2879,8 +2887,9 @@ function tBar(T, N) {
     <text x="${x(N - 1)}" y="56" font-size="12" text-anchor="end" fill="var(--bad)">${N - 1} · 소진</text></svg>`;
 }
 function ladder(p, close) {
-  const marks = [[p.target_price, "목표가 · 나머지 매도", "var(--sell)", ""], [p.star_price, "★지점 · 쿼터매도", "var(--sell)", ""],
-    [p.avg, "평단", "var(--ink)", "4 3"], [p.close, "직전 종가", "var(--muted)", ""]];
+  const marks = p.mode === "reverse" ? [[p.exit_price, "리버스 끝 가격 (위로 마감하면 일반모드)", "var(--ok)", "4 3"], [p.star_price, "★지점 · 리버스 LOC 매도", "var(--sell)", ""]]
+    : [[p.target_price, "목표가 · 나머지 매도", "var(--sell)", ""], [p.star_price, "★지점 · 쿼터매도", "var(--sell)", ""]];
+  marks.push([p.avg, "평단", "var(--ink)", "4 3"], [p.close, "직전 종가", "var(--muted)", ""]);
   p.lines.filter((l) => l.side === "BUY" && l.on && Number(l.price) < Number(p.close) * 0.999).slice(0, 4)
     .forEach((l) => marks.push([l.price, `매수 ${l.qty}주`, "var(--buy)", "4 3"]));
   const vals = marks.map((m) => Number(m[0])).filter((v) => v), hi = Math.max(...vals), lo = Math.min(...vals);
@@ -4551,10 +4560,11 @@ function stNextPoint(s, g, px) {
     if (!steps.length) return "-";
     return nx ? `다음 −${esc(nx.pct)}% <span class="num">${money(nx.px)}</span><span class="small muted">${Math.abs(nx.left).toFixed(1)}% 남음 · ${esc(nx.B)}B</span>` : `<span class="small">모든 단계 닿음</span>`;
   }
-  if (plan && (plan.star_price || plan.target_price)) {
-    const a = pc(Number(plan.star_price)), b = pc(Number(plan.target_price));
+  if (plan && (plan.star_price || plan.target_price || plan.exit_price)) {
+    const rev = plan.mode === "reverse", tp = rev ? plan.exit_price : plan.target_price;   // 11/30: 리버스는 목표가 대신 리버스 끝 가격
+    const a = pc(Number(plan.star_price)), b = pc(Number(tp));
     return `★ <span class="num">${money(plan.star_price)}</span> <span class="num ${pnlClass(a)}">${a == null ? "" : signedPct(a)}</span>
-      <span class="small muted">목표 <span class="num">${money(plan.target_price)}</span> ${b == null ? "" : signedPct(b)}</span>`;
+      <span class="small muted">${rev ? "리버스 끝" : "목표"} <span class="num">${money(tp)}</span> ${b == null ? "" : signedPct(b)}</span>`;
   }
   if (vr && Number(vr.max) > Number(vr.min)) {
     const E = Number(g.qty || 0) * px, lo = Number(vr.min), hi = Number(vr.max), f = (E - lo) / (hi - lo);
