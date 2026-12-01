@@ -733,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-11-30a";
+const APP_VERSION = "2026-12-01a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -4683,10 +4683,16 @@ const BT_STRATS = [["hold", "한 번에 사서 보유"], ["dca", "DCA 매달 같
 const BT_SYMS = ["TQQQ", "SOXL", "QQQ", "SOXX", "SPY", "UPRO"];
 const BT_DEF = { symbols: ["TQQQ", "SOXL"], strategies: ["hold", "dca", "v4", "vr"], years: 3, capital: 10000, step_months: 3, max_runs: "",
   v4_target: "", v4_splits: "20", vr_start: "50", vr_g: "10", vr_band: "15", vr_pool_limit: "50", va_r: "0.01", va_g: "0.005",
-  slippage: "0.05", tax: "22", tax_deduct: "", baseline: "", split_test: false, sweep: "" };      // 56-2a 비용·비교 대상·앞뒤 반·흔들기 (ADR 0069 보충 2)
+  slippage: "0.05", tax: "22", tax_deduct: "", baseline: "", split_test: false, sweep: "",      // 56-2a 비용·비교 대상·앞뒤 반·흔들기 (ADR 0069 보충 2)
+  date_mode: "rolling", start_date: "", end_date: "" };                                           // 12/01 기간 방식: 롤링 / 직접 지정
 const BT_FIELDS = [["years", "bt-years"], ["capital", "bt-capital"], ["step_months", "bt-step"], ["max_runs", "bt-maxruns"], ["v4_target", "bt-v4t"],
   ["v4_splits", "bt-v4s"], ["vr_start", "bt-vrs"], ["vr_g", "bt-vrg"], ["vr_band", "bt-vrband"], ["vr_pool_limit", "bt-vrpool"], ["va_r", "bt-var"], ["va_g", "bt-vag"],
-  ["slippage", "bt-slip"], ["tax", "bt-tax"], ["tax_deduct", "bt-taxded"], ["baseline", "bt-base"], ["sweep", "bt-sweep"]];
+  ["slippage", "bt-slip"], ["tax", "bt-tax"], ["tax_deduct", "bt-taxded"], ["baseline", "bt-base"], ["sweep", "bt-sweep"],
+  ["start_date", "bt-sd"], ["end_date", "bt-ed"]];
+// 기간 방식별 칸 — 고르지 않은 방식의 칸은 그리지도 보내지도 않음 (안 쓰는 값 때문에 막히지 않게)
+const BT_MODES = [["rolling", "롤링 (시작일을 밀며 여러 번)"], ["fixed", "직접 지정 (한 구간)"]];
+const BT_MODE_ONLY = { rolling: ["years", "step_months", "max_runs"], fixed: ["start_date", "end_date"] };
+const btSkip = (mode) => BT_MODE_ONLY[mode === "fixed" ? "rolling" : "fixed"];
 function btParams(d) { const b = (d || {}).backtest; return { ...BT_DEF, ...((b && b.params) || {}), ...(S.btForm || {}) }; }
 function btRead() {          // 칸에 적은 값을 기억 (칩을 눌러 화면을 다시 그려도 남게)
   const f = { ...(S.btForm || {}) };
@@ -4745,9 +4751,50 @@ function btTable(summary, b) {
     ${btMore(summary)}${btSweep(b && b.sweep)}
     ${b && b.notes && b.notes.length ? `<ul class="small muted bt-notes">${b.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}`;
 }
+// 12/01 직접 지정 한 구간 — 통계 요약(평균·최악·승률) 대신 그 구간 결과: 수익률·CAGR·MDD·매매 내역·자산 곡선
+const BT_COLORS = ["var(--accent)", "var(--buy)", "var(--sell)", "var(--ok)", "var(--warn)", "var(--muted)", "var(--ink)"];
+function btCurve(rows) {
+  const W = 1000, H = 260, L = 64, R = 12, T = 12, B = 28;
+  const all = rows.flatMap((r) => (r.curve || []).map(([dt, v]) => [Date.parse(dt), Number(v)])).filter(([t, v]) => isFinite(t) && isFinite(v));
+  if (all.length < 2) return "";
+  const t0 = Math.min(...all.map((x) => x[0])), t1 = Math.max(...all.map((x) => x[0]));
+  const lo = Math.min(...all.map((x) => x[1])), hi = Math.max(...all.map((x) => x[1]));
+  const X = (t) => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), Y = (v) => T + (hi - v) / ((hi - lo) || 1) * (H - T - B);
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const lines = rows.map((r, k) => `<polyline fill="none" stroke="${BT_COLORS[k % BT_COLORS.length]}" stroke-width="2"
+    points="${(r.curve || []).map(([dt, v]) => `${X(Date.parse(dt)).toFixed(1)},${Y(Number(v)).toFixed(1)}`).join(" ")}"/>`).join("");
+  const grid = ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--soft)"/>
+    <text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" font-size="12" text-anchor="end" fill="var(--muted)">$${money(v, 0)}</text>`).join("");
+  const d0 = new Date(t0).toISOString().slice(0, 10), d1 = new Date(t1).toISOString().slice(0, 10);
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="자산 곡선">${grid}${lines}
+    <text x="${L}" y="${H - 8}" font-size="12" fill="var(--muted)">${d0}</text><text x="${W - R}" y="${H - 8}" font-size="12" text-anchor="end" fill="var(--muted)">${d1}</text></svg>
+    <div class="row small" style="gap:12px;flex-wrap:wrap">${rows.map((r, k) => `<span><span style="display:inline-block;width:14px;height:3px;vertical-align:middle;background:${BT_COLORS[k % BT_COLORS.length]}"></span> ${esc(r.label)}</span>`).join("")}</div>`;
+}
+function btTrades(r) {
+  const t = r.trade_log || [];
+  if (!t.length) return `<div class="small muted">매매 없음</div>`;
+  return `<div class="scroll" style="max-height:320px"><table class="tbl small"><thead><tr><th>날짜</th><th>매수·매도</th><th class="r">수량</th><th class="r">가격</th><th>줄</th></tr></thead><tbody>
+    ${t.map(([dt, side, q, px, tag]) => `<tr><td class="num">${esc(dt)}</td><td class="${side === "BUY" ? "buy" : "sell"}">${side === "BUY" ? "매수" : "매도"}</td><td class="r num">${btN(q, 0)}</td><td class="r num">$${money(px)}</td><td class="small muted">${esc(tag)}</td></tr>`).join("")}</tbody></table></div>
+    ${r.trades > t.length ? `<div class="small muted">총 ${btN(r.trades, 0)}건 중 처음 ${t.length}건</div>` : ""}`;
+}
+function btSingle(b) {
+  const rows = b.single || [], syms = [...new Set(rows.map((r) => r.symbol))];
+  const notes = (b.period_notes || []).map((n) => `<div class="small">📅 ${esc(n)}</div>`).join("");
+  const tbl = `<div class="scroll"><table class="tbl"><thead><tr><th>종목</th><th>전략</th><th>기간</th><th class="r">넣은 돈</th><th class="r">최종 평가금</th>
+    <th class="r">최종 수익률</th><th class="r">CAGR</th><th class="r">IRR</th><th class="r">MDD</th><th class="r">거래</th><th class="r">수수료</th></tr></thead><tbody>${rows.map((r) => `<tr>
+    <td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}</td><td class="num small">${esc(r.start)} ~ ${esc(r.end)}</td><td class="r num">$${money(r.invested, 0)}</td>
+    <td class="r num">$${money(r.final, 0)}</td><td class="r num ${pnlClass(r.ret)}"><b>${btPct(r.ret)}</b></td><td class="r num ${pnlClass(r.cagr)}">${btPct(r.cagr)}</td>
+    <td class="r num ${pnlClass(r.irr)}">${btPct(r.irr)}</td><td class="r num sell">${btPct(r.mdd)}</td><td class="r num">${btN(r.trades, 0)}</td><td class="r num">$${money(r.fees, 0)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="small muted">최종 수익률 = 최종 평가금 ÷ 넣은 돈 − 1 · CAGR = 시간가중 연복리(돈 넣은 시점 효과 뺌) · IRR = 넣은 돈 기준 연 수익률 · MDD = 최고점 대비 가장 크게 떨어진 % · 과거 일봉 근사이며 미래 수익을 보장하지 않습니다.</div>`;
+  const per = syms.map((sy) => { const rs = rows.filter((r) => r.symbol === sy);
+    return `<h3 style="margin-top:14px">${esc(sy)} — 자산 곡선 (평가금)</h3>${btCurve(rs)}
+      ${rs.map((r) => `<details class="bt-more"><summary class="small">${esc(r.label)} 매매 내역 (${btN(r.trades, 0)}건)</summary>${btTrades(r)}</details>`).join("")}`; }).join("");
+  return notes + tbl + per + `${btMore(b.summary || [])}${b.notes && b.notes.length ? `<ul class="small muted bt-notes">${b.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}`;
+}
 function btSetLine(p) {
   if (!p) return "";
-  return `${esc((p.symbols || []).join(", "))} · ${esc((p.strategies || []).map((k) => (BT_STRATS.find((x) => x[0] === k) || [k, k])[1]).join(" · "))} · $${money(p.capital, 0)} · ${esc(p.years)}년 · 시작일 ${esc(p.step_months)}달씩`
+  const per = p.date_mode === "fixed" ? `직접 지정 ${esc(p.start_date)} ~ ${esc(p.end_date || "최근 거래일")}` : `${esc(p.years)}년 · 시작일 ${esc(p.step_months)}달씩`;
+  return `${esc((p.symbols || []).join(", "))} · ${esc((p.strategies || []).map((k) => (BT_STRATS.find((x) => x[0] === k) || [k, k])[1]).join(" · "))} · $${money(p.capital, 0)} · ${per}`
     + ((p.strategies || []).includes("v4") ? ` · 8Buy 목표 ${esc(p.v4_target || "종목 기본")}% · ${esc(p.v4_splits)}분할` : "")
     + ((p.strategies || []).includes("vr") ? ` · VR 첫날 ${esc(p.vr_start)}% · G ${esc(p.vr_g)} · 밴드 ${esc(p.vr_band)}% · Pool ${esc(p.vr_pool_limit)}%` : "")
     + (p.slippage != null ? ` · 슬리피지 ${esc(p.slippage)}% · 세금 ${esc(p.tax || 0)}%` : "")
@@ -4758,15 +4805,23 @@ function viewBacktest(s, d) {
   const syms = [...new Set([...BT_SYMS, ...(p.symbols || [])])];
   const inp = (id, k, ph, w) => `<input type="text" inputmode="decimal" id="${id}" class="num" value="${esc(p[k] == null ? "" : p[k])}" placeholder="${esc(ph || "")}" style="width:${w || 110}px">`;
   const lab = (t, x) => `<label class="small muted" style="display:flex;flex-direction:column;gap:4px">${t}${x}</label>`;
+  const mode = p.date_mode === "fixed" ? "fixed" : "rolling";
+  const dateInp = (id, k) => `<input type="date" id="${id}" class="num" value="${esc(p[k] || "")}" min="1990-01-01" max="${new Date().toISOString().slice(0, 10)}" style="width:150px">`;
   const form = `<section class="card" aria-label="백테스트 설정"><div class="row between"><h2>백테스트 설정</h2><span class="small muted">주문·장부와 무관 · 노트북이 계산</span></div>
     <div class="small muted" style="margin:6px 0 4px">종목 (누르면 고름 · 야후 기호면 아무거나)</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${syms.map((x) => `<button class="chip btchip ${(p.symbols || []).includes(x) ? "on" : ""}" data-btsym="${esc(x)}" aria-pressed="${(p.symbols || []).includes(x)}">${esc(x)}</button>`).join("")}
       <input type="text" id="bt-more" placeholder="다른 종목 (쉼표 — 예: TECL, SPXL)" value="${esc((S.btForm || {}).more || "")}" style="width:240px"></div>
     <div class="small muted" style="margin:10px 0 4px">전략</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${BT_STRATS.map(([k, l]) => `<button class="chip btchip ${(p.strategies || []).includes(k) ? "on" : ""}" data-btst="${k}" aria-pressed="${(p.strategies || []).includes(k)}">${esc(l)}</button>`).join("")}</div>
+    <div class="small muted" style="margin:10px 0 4px">기간 방식</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${BT_MODES.map(([k, l]) => `<button class="chip btchip ${mode === k ? "on" : ""}" data-btmode="${k}" aria-pressed="${mode === k}">${esc(l)}</button>`).join("")}</div>
     <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px">
-      ${lab("투자금 $", inp("bt-capital", "capital", "10000"))}${lab("한 번 기간 (년)", inp("bt-years", "years", "3", 80))}
-      ${lab("시작일 간격 (달)", inp("bt-step", "step_months", "3", 80))}${lab("최근 몇 번만 (비우면 전부)", inp("bt-maxruns", "max_runs", "", 80))}</div>
+      ${lab("투자금 $", inp("bt-capital", "capital", "10000"))}
+      ${mode === "fixed"
+        ? lab("시작일", dateInp("bt-sd", "start_date")) + lab("종료일 (비우면 최근 거래일)", dateInp("bt-ed", "end_date"))
+        : lab("한 번 기간 (년)", inp("bt-years", "years", "3", 80)) + lab("시작일 간격 (달)", inp("bt-step", "step_months", "3", 80))
+          + lab("최근 몇 번만 (비우면 전부)", inp("bt-maxruns", "max_runs", "", 80))}</div>
+    ${mode === "fixed" ? `<div class="small muted" style="margin-top:4px">쉬는 날을 고르면 시작일은 다음 거래일, 종료일은 그 전 거래일로 맞춥니다 · 한 구간이라 평균·최악 대신 그 구간의 수익률·CAGR·MDD·매매 내역·자산 곡선을 보여 줍니다</div>` : ""}
     <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px">
       ${lab("8Buy 목표 % (쉼표로 여럿)", inp("bt-v4t", "v4_target", "비우면 종목 기본 (SOXL·SOXX 20, 그 밖 15)", 260))}${lab("8Buy 분할 수", inp("bt-v4s", "v4_splits", "20", 90))}</div>
     <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px">
@@ -4779,7 +4834,7 @@ function viewBacktest(s, d) {
       ${lab("기본공제 $ (비우면 1,852)", inp("bt-taxded", "tax_deduct", "1852", 110))}
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">비교 대상 (비우면 그 종목 보유)<input type="text" id="bt-base" value="${esc(p.baseline || "")}" placeholder="예: QQQ" style="width:120px"></label>
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">매개변수 흔들기 (이름=값,값)<input type="text" id="bt-sweep" value="${esc(p.sweep || "")}" placeholder="예: v4-splits=30,40,50 · vr-band=10,15,20" style="width:280px"></label>
-      <button class="chip btchip ${p.split_test ? "on" : ""}" id="bt-split" aria-pressed="${!!p.split_test}" title="기간을 앞·뒤 반으로 나눠 순위·우위가 뒤집히면 '불안정' (계산 약 2배)">앞뒤 반 확인</button></div>
+      ${mode === "fixed" ? "" : `<button class="chip btchip ${p.split_test ? "on" : ""}" id="bt-split" aria-pressed="${!!p.split_test}" title="기간을 앞·뒤 반으로 나눠 순위·우위가 뒤집히면 '불안정' (계산 약 2배)">앞뒤 반 확인</button>`}</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="bt-go" ${run || S.busy ? "disabled" : ""}>${run ? "계산 중…" : "돌리기"}</button>
       <button class="btn" id="bt-reset">기본값으로</button>
       <span class="small muted">처음 종목은 야후에서 일봉을 받습니다. 노트북이 느리면 몇 분~수십 분 — 시작일 간격을 늘리면 빨라집니다.</span></div>
@@ -4795,7 +4850,7 @@ function viewBacktest(s, d) {
     res += `<section class="card" aria-label="백테스트 결과"><div class="row between"><h2>결과</h2><span class="small">${head}</span></div>
       <div class="small muted" style="margin-bottom:8px">${btSetLine(b.params)}</div>
       ${(b.warnings || []).map((w) => `<div class="small warn-t">⚠ ${esc(w)}</div>`).join("")}
-      ${b.status === "done" ? btTable(b.summary, b) : b.status === "failed" && b.log_tail ? `<details><summary class="small muted">노트북 기록 끝부분</summary><pre class="small">${esc(b.log_tail)}</pre></details>` : ""}
+      ${b.status === "done" ? (b.single && b.single.length ? btSingle(b) : btTable(b.summary, b)) : b.status === "failed" && b.log_tail ? `<details><summary class="small muted">노트북 기록 끝부분</summary><pre class="small">${esc(b.log_tail)}</pre></details>` : ""}
     </section>`;
     if (b.status !== "done" && b.prev && b.prev.summary) res += `<section class="card"><div class="row between"><h2>지난 결과</h2><span class="small muted">${btTime(b.prev.finished)}</span></div>
       <div class="small muted" style="margin-bottom:8px">${btSetLine(b.prev.params)}</div>${btTable(b.prev.summary)}</section>`;
@@ -4808,7 +4863,8 @@ function bindBacktest() {
   document.querySelectorAll("[data-btst]").forEach((x) => x.onclick = () => { const f = btRead(), p = btParams(S.snap && S.snap.detail);
     const cur = new Set(p.strategies || []); cur.has(x.dataset.btst) ? cur.delete(x.dataset.btst) : cur.add(x.dataset.btst);
     f.strategies = BT_STRATS.map(([k]) => k).filter((k) => cur.has(k)); S.btForm = f; render(); });
-  for (const [, id] of [...BT_FIELDS, [null, "bt-more"]]) { const el = document.getElementById(id); if (el) el.oninput = () => btRead(); }
+  for (const [, id] of [...BT_FIELDS, [null, "bt-more"]]) { const el = document.getElementById(id); if (el) el.oninput = el.onchange = () => btRead(); }
+  document.querySelectorAll("[data-btmode]").forEach((x) => x.onclick = () => { const f = btRead(); f.date_mode = x.dataset.btmode; S.btForm = f; render(); });
   const sp = document.getElementById("bt-split");
   if (sp) sp.onclick = () => { const f = btRead(), p = btParams(S.snap && S.snap.detail); f.split_test = !p.split_test; S.btForm = f; render(); };
   const rs = document.getElementById("bt-reset");
@@ -4819,8 +4875,11 @@ function bindBacktest() {
     const syms = [...new Set([...(p.symbols || []), ...more])];
     if (!syms.length) { S.msg = { bad: true, text: "종목을 하나 이상 고르세요" }; render(); return; }
     if (!(p.strategies || []).length) { S.msg = { bad: true, text: "전략을 하나 이상 고르세요" }; render(); return; }
-    const out = { symbols: syms, strategies: p.strategies, split_test: !!p.split_test };
-    for (const [k] of BT_FIELDS) out[k] = String(p[k] == null ? "" : p[k]).trim();     // 값 검사는 노트북이 (틀리면 이유를 돌려줌)
+    const mode = p.date_mode === "fixed" ? "fixed" : "rolling", skip = btSkip(mode);
+    if (mode === "fixed" && !String(p.start_date || "").trim()) { S.msg = { bad: true, text: "직접 지정 — 시작일을 고르세요" }; render(); return; }
+    if (mode === "fixed" && p.end_date && p.end_date <= p.start_date) { S.msg = { bad: true, text: "종료일이 시작일보다 뒤여야 합니다" }; render(); return; }
+    const out = { symbols: syms, strategies: p.strategies, split_test: mode === "rolling" && !!p.split_test, date_mode: mode };
+    for (const [k] of BT_FIELDS) if (!skip.includes(k)) out[k] = String(p[k] == null ? "" : p[k]).trim();     // 값 검사는 노트북이 (틀리면 이유를 돌려줌) · 다른 방식 칸은 안 보냄
     S.btForm = { ...f, symbols: syms, more: "" };
     send("refresh", { backtest: out, brief: "백테스트 돌리기 · " + syms.join(", ") }); };
 }
