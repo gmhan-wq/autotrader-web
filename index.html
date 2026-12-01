@@ -733,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-01a";
+const APP_VERSION = "2026-12-01b";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -1738,7 +1738,8 @@ function marketStrip(s) {
     const fl = flatOf(sym, v);
     const dir = S.livePrev && S.livePrev[sym] !== undefined && Number(S.livePrev[sym]) !== px ? (px > Number(S.livePrev[sym]) ? "up" : "down") : "";
     const dd = cdays.by[sym], tip = prev ? ` title="${esc((dd ? dd + " " : "") + "종가 " + money(prev) + " 대비")}"` : "";
-    return `<span class="q"${tip}><span class="sym num">${esc(sym)}</span><b class="${fl ? "muted" : dir ? "flash-" + dir : ""}">${money(v.price)}</b>${ch !== null && isFinite(ch) ? `<span class="small num ${ch > 0 ? "buy" : ch < 0 ? "sell" : ""}">${ch > 0 ? "+" : ""}${ch.toFixed(2)}%${!oneDay && dd ? `<span class="muted"> (${esc(dd)})</span>` : ""}</span>` : ""}${fl ? `<span class="small muted">정규장 종가 (시간외 값 없음)</span>` : ""}${v.src === "yahoo_after" ? `<span class="small muted" title="메리츠 API 에 애프터장 값이 없어 Yahoo 마지막 체결가를 보여 줍니다 (표시만 — 주문은 메리츠 값)">애프터 (Yahoo) ${esc(v.srcAt || "")}</span>` : ""}</span>`; }).join("");
+    const lab = srcLabel(m && m.code, v);
+    return `<span class="q"${tip}><span class="sym num">${esc(sym)}</span><b class="${fl ? "muted" : dir ? "flash-" + dir : ""}">${money(v.price)}</b>${ch !== null && isFinite(ch) ? `<span class="small num ${ch > 0 ? "buy" : ch < 0 ? "sell" : ""}">${ch > 0 ? "+" : ""}${ch.toFixed(2)}%${!oneDay && dd ? `<span class="muted"> (${esc(dd)})</span>` : ""}</span>` : ""}${lab ? `<span class="small muted" title="${esc(SRC_TIP)}">${esc(lab)}</span>` : fl ? `<span class="small muted">정규장 종가 (시간외 값 없음)</span>` : ""}</span>`; }).join("");
   const at = Object.values(q)[0];
   const hms = (iso) => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Seoul" }); };
   // 주간거래·프리장·애프터장인데 값이 이번 장 내내 그대로면 메리츠 API 가 그 시간 체결가를 주지 않는 것 — 움직이는 실시간처럼 보이지 않게 (작업 53-보충)
@@ -1747,6 +1748,15 @@ function marketStrip(s) {
   return `<section class="card mkt" id="mkt" aria-label="현재가와 장 구분">${phase}${items}${at ? `<span class="small muted grow" style="text-align:right">${flat ? `정규장 종가 · 확인 ${hm(at.at)}` : liveNew ? `<span class="live-dot"></span>실시간 ${hms(at.at)}` : `메리츠 시세 ${hm(at.at)}`} · 직전 종가 대비${oneDay ? ` (${esc(oneDay)} 종가)` : ""}</span>` : ""}
     ${flat ? `<span class="small" style="color:var(--warn);flex-basis:100%">${esc(m.label)}: 메리츠 API 시세가 정규장 종가 그대로입니다 (시간외 값 없음) — 메리츠 앱의 ${esc(m.label)} 가격과 다를 수 있습니다</span>` : ""}</section>`;
 }
+// 12/01: 시세 출처 문구 (파이썬 display_quotes.source_label 과 같은 규칙) — 데이장(주간거래, 블루오션)에는 메리츠 API·야후 모두
+// 그 시간 체결가를 주지 않아 실제 출처를 그대로 적는다. 데이장 밖 메리츠 값은 문구 없음. 표시만 (주문은 메리츠 price 만 씀)
+function srcLabel(code, v) {
+  const t = v && v.srcAt ? ` · ${v.srcAt} 체결` : "";
+  if (v && v.src === "day_blueocean") return "출처: 데이장(블루오션)";
+  if (v && v.src === "yahoo_after") return code === "day" ? `출처: 야후(애프터 종가, 지연${t})` : `출처: 야후(${code === "pre" ? "프리장" : "애프터장"}${t})`;
+  return code === "day" ? "출처: 메리츠(직전 정규장 종가, 실시간 아님)" : "";
+}
+const SRC_TIP = "표시만 — 주문 계산·자동 주문 감시는 메리츠 시세만 씁니다 (데이장 체결가는 받을 곳이 없음)";
 // 작업 53-보충: 시간외(주간거래·프리장·애프터장) 값이 움직이지 않으면 true — 노트북이 이번 장 내내 같은 값이면 flat 을 붙여 보냄.
 // 5초 실시간 값이 스냅숏 값과 다르면 움직인 것으로 본다. 옛 노트북(flat 없음)이면 직전 종가와 똑같을 때만.
 function quoteFlat(s, sym, v) {
@@ -2132,9 +2142,10 @@ function phQuotes(s) {
   if (!Object.keys(q).length) return `<section id="mkt" data-v="ph" class="phq"></section>`;
   return `<section id="mkt" data-v="ph" class="phq" aria-label="시세">${Object.entries(q).map(([sym, v]) => {
     const prev = Number(basis[sym] || (s.closes || {})[sym]), px = Number(v.price), ch = prev ? (px / prev - 1) * 100 : null, fl = quoteFlat(s, sym, v);
-    const ph = v.src === "yahoo_after" ? "애프터 (Yahoo)" : m.label || "";
-    return `<div class="card phq-c"><span class="small muted">${esc(sym)} · ${esc(ph)}</span><b class="num ${fl ? "muted" : ""}">${money(v.price)}</b>
-      <span class="small num ${pnlClass(ch)}">${ch !== null && isFinite(ch) ? signedPct(ch, 2) : ""} <span class="muted">${fl ? "정규장 종가" : cdays.by[sym] ? esc(cdays.by[sym]) + " 종가" : ""}</span></span></div>`; }).join("")}</section>`;
+    const lab = srcLabel(m.code, v);
+    return `<div class="card phq-c"><span class="small muted">${esc(sym)} · ${esc(m.label || "")}</span><b class="num ${fl ? "muted" : ""}">${money(v.price)}</b>
+      <span class="small num ${pnlClass(ch)}">${ch !== null && isFinite(ch) ? signedPct(ch, 2) : ""} <span class="muted">${fl && !lab ? "정규장 종가" : cdays.by[sym] ? esc(cdays.by[sym]) + " 종가" : ""}</span></span>
+      ${lab ? `<span class="small muted" title="${esc(SRC_TIP)}">${esc(lab)}</span>` : ""}</div>`; }).join("")}</section>`;
 }
 function phTonight(d) {
   const t = (d.tonight_status || {}).total;
