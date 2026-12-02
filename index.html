@@ -733,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-01b";
+const APP_VERSION = "2026-12-02a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -2552,6 +2552,7 @@ const isPh01 = (g) => !!g && (String(g.display_kind || "").toUpperCase() === "PH
 // 노트북 display.short_names 와 같은 규칙 (시험이 맞춰 봄). 스냅숏에 short_name 이 있으면 그것을 쓴다.
 function shortBase(g, plan) {
   const sym = (String(g.symbol || "").slice(0, 1) || "?").toUpperCase();
+  if (String(g.display_kind || "").toUpperCase() === "PH02") return "PH02";   // 12/02 가투 PH02 (파이썬 display.base_name 과 같게)
   if (isPh01(g)) return "PH01";
   if (g.kind === "vr") return "VR";
   if (g.kind === "dynamic") return "DSplit_" + sym;
