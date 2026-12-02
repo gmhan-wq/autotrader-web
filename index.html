@@ -733,7 +733,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-02a";
+const APP_VERSION = "2026-12-02b";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -4691,7 +4691,9 @@ function stRiskCard(s, d, scope, acc, st) {
 // ── 가투 → 백테스트 (11/21 사용자: '에이전트에게 매번 시키지 않고 시스템에서 종목·조건을 골라 돌리기', ADR 0069) ──
 // [돌리기] → 웹 명령(refresh + backtest 설정) → 노트북이 값 검사 뒤 `autotrader backtest` 를 따로 돌림(봇·주문과 별개) → 결과가 여기 표로.
 // 주문·장부와 무관. 같은 칸에 쉼표로 여럿(예: 목표 5,10,15)을 넣으면 하나씩 따로 돌려 나란히 비교.
-const BT_STRATS = [["hold", "한 번에 사서 보유"], ["dca", "DCA 매달 같은 돈"], ["va", "VA 목표 경로"], ["va_nosell", "VA 매도 없음"], ["v4", "8Buy V4.0"], ["vr", "VR"]];
+const BT_STRATS = [["hold", "한 번에 사서 보유"], ["dca", "DCA 매달 같은 돈"], ["va", "VA 목표 경로"], ["va_nosell", "VA 매도 없음"], ["v4", "8Buy V4.0"], ["vr", "VR"],
+  // 56-3 (12/02): 56-2 전략 — compare = 비교 전략 다섯(고정 비중·절대 모멘텀·200일선·핼러윈·변동성 타기팅)을 노트북이 펼쳐 돌림
+  ["v22", "8Buy V2.2"], ["v30", "8Buy V3.0"], ["dt", "DT 일봉 근사"], ["ph01", "PH01 (1B+낙폭단계)"], ["compare", "비교 전략(200일선·변동성 타기팅 등)"]];
 const BT_SYMS = ["TQQQ", "SOXL", "QQQ", "SOXX", "SPY", "UPRO"];
 const BT_DEF = { symbols: ["TQQQ", "SOXL"], strategies: ["hold", "dca", "v4", "vr"], years: 3, capital: 10000, step_months: 3, max_runs: "",
   v4_target: "", v4_splits: "20", vr_start: "50", vr_g: "10", vr_band: "15", vr_pool_limit: "50", va_r: "0.01", va_g: "0.005",
@@ -4752,7 +4754,7 @@ function btTable(summary, b) {
   return `<div class="scroll"><table class="tbl"><thead><tr><th>종목</th><th>전략</th><th class="r">횟수</th><th class="r">IRR 평균</th><th class="r">최악</th><th class="r">최고</th>
     <th class="r">G (연)</th><th class="r">최종 평가금</th><th class="r">MDD 최악</th><th class="r">현금 바닥 날</th><th class="r">사이클</th><th class="r">DCA 보다 높음</th>
     <th class="r">비교 대상 승률</th><th class="r">세후 IRR</th><th class="r">보수적 기대치 (어림)</th></tr></thead><tbody>${summary.map((r) => `<tr>
-    <td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}${r.irr_avg != null && r.irr_avg === best[r.symbol] ? ' <span class="chip">이 종목 1등</span>' : ""}${r.gamble ? ' <span class="chip warn" title="IRR 평균이 단기금리보다 낮음">도박</span>' : ""}${r.split === "불안정" ? ' <span class="chip warn" title="앞뒤 반에서 뒤집힘">불안정</span>' : ""}</td><td class="r num">${r.runs}</td>
+    <td><b>${esc(r.symbol)}</b>${r.synthetic ? ` <span class="chip" title="${esc(r.synthetic)}">합성</span>` : ""}</td><td>${esc(r.label)}${r.irr_avg != null && r.irr_avg === best[r.symbol] ? ' <span class="chip">이 종목 1등</span>' : ""}${r.gamble ? ' <span class="chip warn" title="IRR 평균이 단기금리보다 낮음">도박</span>' : ""}${r.split === "불안정" ? ' <span class="chip warn" title="앞뒤 반에서 뒤집힘">불안정</span>' : ""}</td><td class="r num">${r.runs}</td>
     <td class="r num ${pnlClass(r.irr_avg)}"><b>${btPct(r.irr_avg)}</b></td><td class="r num ${pnlClass(r.irr_min)}">${btPct(r.irr_min)}</td><td class="r num ${pnlClass(r.irr_max)}">${btPct(r.irr_max)}</td>
     <td class="r num">${btPct(r.G_avg)}</td><td class="r num">$${money(r.final_avg, 0)}<div class="small muted">넣은 돈 $${money(r.invested_avg, 0)}</div></td>
     <td class="r num sell">${btPct(r.mdd_worst)}</td><td class="r num">${Number(r.cash_short_avg || 0).toFixed(1)}</td><td class="r num">${Number(r.cycles_avg || 0).toFixed(1)}</td>
@@ -4822,7 +4824,8 @@ function viewBacktest(s, d) {
   const form = `<section class="card" aria-label="백테스트 설정"><div class="row between"><h2>백테스트 설정</h2><span class="small muted">주문·장부와 무관 · 노트북이 계산</span></div>
     <div class="small muted" style="margin:6px 0 4px">종목 (누르면 고름 · 야후 기호면 아무거나)</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${syms.map((x) => `<button class="chip btchip ${(p.symbols || []).includes(x) ? "on" : ""}" data-btsym="${esc(x)}" aria-pressed="${(p.symbols || []).includes(x)}">${esc(x)}</button>`).join("")}
-      <input type="text" id="bt-more" placeholder="다른 종목 (쉼표 — 예: TECL, SPXL)" value="${esc((S.btForm || {}).more || "")}" style="width:240px"></div>
+      <input type="text" id="bt-more" placeholder="다른 종목 (쉼표 — 예: TECL, SPXL, TQQQ_SYN)" value="${esc((S.btForm || {}).more || "")}" style="width:240px"></div>
+    <div class="small muted" style="margin-top:4px">상장(2010) 전 구간까지 보려면 <b>TQQQ_SYN</b>·<b>SOXL_SYN</b> — 지수 × 3 − 비용으로 만든 합성 3배 (닷컴·금융위기 포함, 근사)</div>
     <div class="small muted" style="margin:10px 0 4px">전략</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${BT_STRATS.map(([k, l]) => `<button class="chip btchip ${(p.strategies || []).includes(k) ? "on" : ""}" data-btst="${k}" aria-pressed="${(p.strategies || []).includes(k)}">${esc(l)}</button>`).join("")}</div>
     <div class="small muted" style="margin:10px 0 4px">기간 방식</div>
