@@ -435,6 +435,8 @@ button.cp:hover { background: var(--soft) } button.cp:focus-visible { outline: 2
 }
 .chip.wrap { white-space: normal; display: inline-block; border-radius: 12px }
 .bt-more { margin-top: 10px } .bt-more > summary { cursor: pointer; color: var(--accent) } .bt-notes { margin: 10px 0 0; padding-left: 18px }   /* 56-2a 백테스트 자세히 */
+.bt-hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px } .bt-hist-cell { min-width: 0 } .bt-hist { width: 100%; height: auto }   /* 56-3 ② IRR 분포 */
+.bt-stress td, .bt-stress th { white-space: nowrap }   /* 56-3 ① 스트레스 구간 */
 /* 작업 ㊹ (11/21): 수익률 그래프 · 장중 분석 · 폰 개편 (현황 · 주문 · 전략 · 기록) — PC 배치는 그대로 */
 .chip.exp { color: var(--accent); border-color: currentColor }
 .lvline { display: block; margin-top: 2px } .kpi-basis { display: block; font-size: 11.5px; font-weight: 400; font-family: var(--sans) }
@@ -733,7 +735,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-03a";
+const APP_VERSION = "2026-12-03b";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -4750,6 +4752,66 @@ function btSweep(rows) {
     ${r.points.map((p) => `<td class="r num ${pnlClass(p.irr_avg)}">${btPct(p.irr_avg)}</td>`).join("")}<td class="r num">${r.spread == null ? "-" : btN(r.spread * 100) + "%p"}</td><td class="r num">${r.mid_diff == null ? "-" : btN(r.mid_diff * 100) + "%p"}</td>
     <td class="r num">${esc(r.best_value)}</td><td>${r.spiky ? '<span class="chip warn">⚠ 뾰족 — 한 값만 튐</span>' : '<span class="small muted">고름</span>'}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// 56-3 ① 스트레스 구간 표 (12/03) — 이름 붙은 큰 하락장을 다 담은 실행만: 구간 수익 평균·최악, 구간 안 낙폭, 횟수
+const BT_STRESS = [["dotcom", "닷컴 붕괴", "2000-03-10", "2002-10-09"], ["gfc", "금융위기", "2007-10-31", "2009-03-09"],
+  ["eu2011", "2011 유럽 위기", "2011-07-07", "2011-10-03"], ["q4_2018", "2018 4분기", "2018-10-01", "2018-12-24"],
+  ["covid", "코로나", "2020-02-19", "2020-03-23"], ["rate2022", "2022 금리 인상", "2021-11-19", "2022-12-28"]];
+function btStress(summary, b) {
+  const defs = ((b && b.stress_defs) || BT_STRESS).filter(([k]) => summary.some((r) => r["st_" + k + "_n"]));
+  if (!defs.length) return "";
+  const cell = (r, k) => { const n = r["st_" + k + "_n"] || 0; if (!n) return `<td class="r small muted">-</td>`;
+    return `<td class="r num"><b class="${pnlClass(r["st_" + k + "_avg"])}">${btPct(r["st_" + k + "_avg"])}</b><div class="small muted">최악 ${btPct(r["st_" + k + "_min"])} · 낙폭 <span class="sell">${btPct(r["st_" + k + "_mdd"])}</span> · ${n}번</div></td>`; };
+  return `<h3 style="margin-top:14px">스트레스 구간 — 큰 하락장 동안 (구간 수익 평균)</h3>
+    <div class="scroll"><table class="tbl bt-stress"><thead><tr><th>종목</th><th>전략</th>${defs.map(([, ko, s, e]) => `<th class="r">${esc(ko)}<div class="small muted">${esc(String(s).slice(0, 7))}~${esc(String(e).slice(0, 7))}</div></th>`).join("")}</tr></thead>
+    <tbody>${summary.map((r) => `<tr><td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}</td>${defs.map(([k]) => cell(r, k)).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="small muted">구간 = 나스닥 100 기준 고점 → 바닥 (근사) · 실행 기간 안에 구간 전체가 들어간 실행만 셈 (횟수) · 낙폭 = 그 구간 안 최고점 대비 가장 크게 떨어진 % · 닷컴·금융위기는 합성 3배(TQQQ_SYN·SOXL_SYN)라야 들어갑니다.</div>`;
+}
+// 56-3 ① 비교 전략 표 (서재 — 고정 비중·12개월 모멘텀·200일선·핼러윈·변동성 목표) + 그 종목 보유
+const BT_CMP = ["fixed", "mom12", "ma200", "halloween", "voltarget"];
+function btCompare(summary, b) {
+  const keys = (b && b.compare_keys) || BT_CMP;
+  const rows = summary.filter((r) => r.strategy === "hold" || keys.includes(r.strategy) || /^(fixed|voltarget)/.test(r.strategy));
+  if (!rows.some((r) => r.days_in_avg != null)) return "";
+  return `<h3 style="margin-top:14px">비교 전략 — 한 종목 + 현금 (신호는 전날 종가까지 · 거래는 그날 종가)</h3>
+    <div class="scroll"><table class="tbl"><thead><tr><th>종목</th><th>전략</th><th class="r">횟수</th><th class="r">IRR 평균</th><th class="r">최악</th><th class="r">MDD 최악</th>
+    <th class="r">샤프</th><th class="r">하락장 수익</th><th class="r">주식 보유 날</th><th class="r">비교 대상 승률</th></tr></thead><tbody>${rows.map((r) => `<tr>
+    <td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}</td><td class="r num">${r.runs}</td><td class="r num ${pnlClass(r.irr_avg)}"><b>${btPct(r.irr_avg)}</b></td>
+    <td class="r num ${pnlClass(r.irr_min)}">${btPct(r.irr_min)}</td><td class="r num sell">${btPct(r.mdd_worst)}</td><td class="r num">${btN(r.sharpe_avg, 2)}</td>
+    <td class="r num ${pnlClass(r.bear_avg)}">${btPct(r.bear_avg)}</td><td class="r num">${r.days_in_avg == null ? "-" : btN(r.days_in_avg, 0) + "%"}</td>
+    <td class="r num">${r.win_rate == null ? "-" : btN(r.win_rate, 0) + "%"}</td></tr>`).join("")}</tbody></table></div>
+    <div class="small muted">주식 보유 날 = 주식을 들고 있던 날의 비율(나머지는 현금) · 하락장 = 기초지수가 고점 대비 −20% 이하인 날의 수익.</div>`;
+}
+// 56-3 ② 여러 번 돌린 IRR 분포 — 종목마다 같은 눈금(구간)으로 전략별 막대 그림
+function btNiceStep(span) { const raw = span / 8; const p = Math.pow(10, Math.floor(Math.log10(raw || 1e-9))); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) || p * 10; }
+function btHistSvg(vals, lo, step, nb, maxN) {
+  const W = 320, H = 120, L = 6, R = 6, T = 14, B = 22, bw = (W - L - R) / nb;
+  const cnt = Array(nb).fill(0);
+  for (const v of vals) cnt[Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / step + 1e-9)))]++;
+  const Y = (n) => T + (1 - n / (maxN || 1)) * (H - T - B);
+  const bars = cnt.map((n, i) => n ? `<rect x="${(L + i * bw + 1).toFixed(1)}" y="${Y(n).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(H - B - Y(n)).toFixed(1)}" fill="${lo + i * step < 0 ? "var(--sell)" : "var(--accent)"}" opacity="0.85"><title>${btPct(lo + i * step)} ~ ${btPct(lo + (i + 1) * step)}: ${n}번</title></rect>
+    <text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${(Y(n) - 3).toFixed(1)}" font-size="10" text-anchor="middle" fill="var(--muted)">${n}</text>` : "").join("");
+  const z = lo < 0 && lo + nb * step > 0 ? `<line x1="${(L + (-lo / step) * bw).toFixed(1)}" x2="${(L + (-lo / step) * bw).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 3"/>` : "";
+  const ax = `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--soft)"/>
+    <text x="${L}" y="${H - 6}" font-size="10" fill="var(--muted)">${btPct(lo)}</text><text x="${W - R}" y="${H - 6}" font-size="10" text-anchor="end" fill="var(--muted)">${btPct(lo + nb * step)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart bt-hist" role="img" aria-label="IRR 분포">${ax}${bars}${z}</svg>`;
+}
+function btDist(summary) {
+  const rows = summary.filter((r) => (r.irr_list || []).length >= 3);
+  if (!rows.length) return "";
+  const syms = [...new Set(rows.map((r) => r.symbol))];
+  const per = syms.map((sy) => {
+    const rs = rows.filter((r) => r.symbol === sy), all = rs.flatMap((r) => r.irr_list.map(Number)).filter(isFinite);
+    const mn = Math.min(...all), mx = Math.max(...all), step = btNiceStep(mx - mn || 0.1);
+    const lo = Math.floor(mn / step) * step, nb = Math.max(1, Math.ceil((mx - lo) / step + 1e-9));
+    const counts = rs.map((r) => { const c = Array(nb).fill(0); for (const v of r.irr_list) c[Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / step + 1e-9)))]++; return Math.max(...c); });
+    const maxN = Math.max(...counts);
+    return `<h3 style="margin-top:12px">${esc(sy)} <span class="small muted">— 구간 폭 ${btN(step * 100, step * 100 < 1 ? 1 : 0)}%p · <span class="sell">파란 막대</span> = 손실 구간 · 점선 = 0%</span></h3>
+      <div class="bt-hist-grid">${rs.map((r) => { const v = r.irr_list.map(Number), neg = v.filter((x) => x < 0).length;
+        return `<div class="bt-hist-cell"><div class="small"><b>${esc(r.label)}</b> <span class="muted">${v.length}번 · 평균 ${btPct(r.irr_avg)} · 손실 ${neg}번</span></div>
+        ${btHistSvg(v, lo, step, nb, maxN)}</div>`; }).join("")}</div>`; }).join("");
+  return `<details class="bt-more"><summary class="small">IRR 분포 — 시작일마다 한 번씩 돌린 결과가 어디에 몰렸나 (막대 = 그 수익 구간에 든 횟수)</summary>${per}
+    <div class="small muted">평균이 같아도 넓게 퍼지면 시작일 운에 크게 달렸다는 뜻 · 같은 종목 안에서는 같은 눈금이라 바로 비교 가능.</div></details>`;
+}
 function btTable(summary, b) {
   if (!summary || !summary.length) return `<div class="empty">결과가 없습니다.</div>`;
   const best = {};
@@ -4765,6 +4827,7 @@ function btTable(summary, b) {
     <td class="r num">${r.win_rate == null ? "-" : btN(r.win_rate, 0) + "%"}</td><td class="r num ${pnlClass(r.irr_after_tax_avg)}">${btPct(r.irr_after_tax_avg)}</td>
     <td class="r num small">${r.irr_half == null ? "-" : `연 ${btPct(r.irr_half)}`}<div class="muted">MDD ${btPct(r.mdd_x2)} ~ ${btPct(r.mdd_x3)}</div></td></tr>`).join("")}</tbody></table></div>
     <div class="small muted">IRR = 넣은 돈 기준 연 수익률 · G = 연 로그 성장률(켈리) · MDD = 최고점 대비 가장 크게 떨어진 % · 현금 바닥 날 = 돈이 모자라 못 산 날(평균) · 비교 대상 승률 = 같은 시작일에 비교 대상(기본 그 종목 보유)보다 최종 평가금이 큰 비율 · 보수적 기대치 = 연복리 ½, MDD ×2~×3 (어림) · 과거 일봉 근사이며 미래 수익을 보장하지 않습니다.</div>
+    ${btStress(summary, b)}${btCompare(summary, b)}${btDist(summary)}
     ${btMore(summary)}${btSweep(b && b.sweep)}
     ${b && b.notes && b.notes.length ? `<ul class="small muted bt-notes">${b.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}`;
 }
