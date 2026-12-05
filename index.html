@@ -735,7 +735,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-05c";
+const APP_VERSION = "2026-12-05d";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -5334,7 +5334,12 @@ function bind() {
   document.querySelectorAll("[data-cycle-same]").forEach((b) => b.onclick = () => send("set_strategy", { id: b.dataset.cycleSame, cycle: "same" }));
   if (S.snap) bindAutoWindow();
   if (document.getElementById("bt-go")) bindBacktest();
-  document.querySelectorAll("[data-stop]").forEach((b) => b.onclick = () => { S.stopAsk = null; send("set_strategy", { id: b.dataset.stop, active: false }); });
+  document.querySelectorAll("[data-stop]").forEach((b) => b.onclick = () => {
+    // R-panic-sell-guard (ADR 0070, 켜졌을 때만): 급락 직후 정지는 확인 한 번 더 — 막지는 않음
+    const pg = ((S.snap.detail || {}).principles || {}).panic || {}, ch = pg.on && (pg.sids || {})[b.dataset.stop];
+    if (ch != null && ch !== false && !confirm(`최근 ${pg.n}거래일 ${Number(ch).toFixed(1)}% 빠진 직후입니다. 급락에 놀라 멈추는 것은 규칙 밖 결정일 수 있습니다 (원칙 R-panic-sell-guard).\n그래도 비상 정지할까요?`)) return;
+    S.stopAsk = null; send("set_strategy", { id: b.dataset.stop, active: false, panic_confirmed: ch != null && ch !== false });
+  });
   document.querySelectorAll("[data-privacy]").forEach((b) => b.onclick = () => b.dataset.privacy === "1"
     ? send("add_strategy", { kind: "privacy", id: "privacy" }) : send("set_strategy", { id: "privacy", active: false }));
   const fa = document.getElementById("f-acc");
