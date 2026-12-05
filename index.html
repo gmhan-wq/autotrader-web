@@ -735,7 +735,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-03b";
+const APP_VERSION = "2026-12-05a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -952,7 +952,7 @@ const GROUPS = [
   ["home", "자산", [["home", "자산"]]],
   ["stats", "통계", [["stats", "통계"]]],
   ["order", "주문", [["confirm", "manual"], ["auto", "auto"]]],
-  ["strategy", "전략", [["constitution", "투자헌법"], ["mystrat", "내 전략"], ["consensus", "수정 확인"], ["addstrat", "전략 추가"], ["sessions", "장·주문 방법"]]],   // 장·주문 방법: 11/09 작업 ⑬
+  ["strategy", "전략", [["constitution", "투자헌법"], ["principles", "원칙"], ["mystrat", "내 전략"], ["consensus", "수정 확인"], ["addstrat", "전략 추가"], ["sessions", "장·주문 방법"]]],   // 장·주문 방법: 11/09 작업 ⑬
   ["record", "기록", [["trades", "매매 표"], ["orderlog", "주문 이력"], ["calendar", "주문표 달력"], ["upload", "사진 올리기"], ["board", "알림"]]],   // 주문 이력: 11/14 작업 ⑱ (ADR 0056 ⑥)   // 사진 올리기: 11/09 작업 ⑪ (주문과 별개)   // 오류제보·기능개선은 11/07 사용자 요청으로 없앰
   // 모의 (11/07 사용자): 모의는 투자 분석용 — 진행 중 전략의 모의·새 전략 시험·프라이버시를 여기서 자동으로
   // 11/07 저녁: 이름 '모의' → '가투'(가상 투자), '투자 전략 추가' → '투자 전략 연구'(가투 전용 전략)
@@ -1006,6 +1006,7 @@ function currentView() {
     case "orderlog": v = need(viewOrderLog); break;
     case "trades": S.tradeKind = "real"; v = need(viewTrades); break;
     case "constitution": v = need(viewConstitution); break;
+    case "principles": v = need(viewPrinciples); break;        // 57-2 원칙 엔진 (ADR 0070)
     case "sessions": v = viewSessions(s); break;              // 노트북 연결 전에도 (브라우저 계산)
     case "board": v = viewBoard(); break;
 
@@ -3800,6 +3801,33 @@ function tGroups(rows, lastWeek, recent) {   // [[키, 이름, 줄들, 날마다
     seen[key][2].push(r);
   }
   return out;
+}
+// ── 원칙 엔진 (작업 57-2, ADR 0070): 서재 원칙 → 숫자 규칙. 보기만 — 켜기·값 바꾸기는 노트북 명령 + 이중 확인 ──
+const P_STATUS = { candidate: ["후보", ""], tested: ["시험 끝", ""], warn: ["알림 켜짐", "warn"], block: ["막음 켜짐", "bad"], retired: ["그만 씀", ""] };
+const P_KIND = [["order", "주문 전 점검 — 켜면 매수 줄을 점검합니다"], ["backtest", "백테스트 비교 후보 — 켜기/끄기 결과만 있음"], ["alert", "알림·기록 — 주문을 바꾸지 않음 (연결은 뒤에)"]];
+function viewPrinciples(s) {
+  const p = (S.snap.detail || {}).principles;
+  if (!p) return `<div class="card"><div class="empty">원칙 엔진 자료가 아직 없습니다 — 노트북을 update 하면 보입니다.</div></div>`;
+  const rule = (r) => {
+    const [st, cls] = P_STATUS[r.status] || [r.status, ""];
+    return `<li style="margin:8px 0"><div><b>${esc(r.id)}</b> ${esc(r.title)} <span class="chip ${cls}">${esc(st)}</span>${r.local ? ` <span class="chip">이 노트북에서 바꿈</span>` : ""}</div>
+      <div class="small muted">헌법 ${esc((r.constitution || []).join(", ") || "-")}${(r.sources || []).length ? ` · 출처 ${esc(r.sources.join(", "))}` : ""}${r.agreed ? ` · 합의 ${esc(r.agreed)}` : ""}</div>
+      ${r.result ? `<div class="small" style="margin-top:2px">📊 ${esc(r.result)}${r.result_src ? ` <span class="muted">(${esc(r.result_src)})</span>` : ""}</div>` : ""}</li>`;
+  };
+  const groups = P_KIND.map(([k, label]) => {
+    const rs = (p.rules || []).filter((r) => r.kind === k);
+    return rs.length ? `<div class="card"><h2>${esc(label)} <span class="small muted">${rs.length}개</span></h2><ul style="padding-left:18px;margin:4px 0">${rs.map(rule).join("")}</ul></div>` : "";
+  }).join("");
+  const al = p.alerts || [];
+  return `<div class="card" style="border-left:4px solid var(--accent)"><h2>원칙 엔진</h2>
+      <div class="small" style="line-height:1.7">서재의 원칙을 숫자 규칙으로 쌓아, 주문 직전에 점검합니다 (ADR 0070).<br>
+      • 지금 켜진 규칙: <b>${p.active || 0}개</b>${p.active ? "" : " — 모두 후보라 주문 점검도 알림도 없습니다"}<br>
+      • 켜는 순서: 후보 → 알림(warn, 주문은 그대로) → 2주 뒤 합의로 막음(block)<br>
+      • 켜기·값 바꾸기는 노트북에서 <code>autotrader principles-set 규칙 --status warn --apply --agreed "사유"</code> → <code>confirm-change 번호</code> (이중 확인, ADR 0078)</div>
+      ${p.error ? `<div class="msg bad" style="margin-top:6px">⚠ ${esc(p.error)}</div>` : ""}</div>
+    ${groups}
+    <div class="card"><h2>최근 원칙 알림</h2>${al.length ? `<ul class="small" style="padding-left:18px">${al.map((a) =>
+      `<li>${a.at ? `<span class="muted">${esc(String(a.at).slice(5, 16).replace("T", " "))}</span> ` : ""}${esc(a.msg)}</li>`).join("")}</ul>` : `<div class="empty">아직 없습니다</div>`}</div>`;
 }
 // ── 작업 ㉖ (11/13 사용자): 무한매수·PH01 매매 표 = 8Buy 엑셀 양식 22칸 (노트북 publish.BOOK_COLS 와 같은 순서). 표시만.
 //    한 줄 = 22칸 + [그날 수수료, 싸이클, 매수 체결금액, 매도 체결금액]. 묶은 줄 = 기간 합계(개수·매수액·수익·수수료) + 기간 끝 값.
