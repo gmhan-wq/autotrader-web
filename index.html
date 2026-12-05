@@ -735,7 +735,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-05d";
+const APP_VERSION = "2026-12-05e";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -4762,7 +4762,7 @@ function stRiskCard(s, d, scope, acc, st) {
 // 주문·장부와 무관. 같은 칸에 쉼표로 여럿(예: 목표 5,10,15)을 넣으면 하나씩 따로 돌려 나란히 비교.
 const BT_STRATS = [["hold", "한 번에 사서 보유"], ["dca", "DCA 매달 같은 돈"], ["va", "VA 목표 경로"], ["va_nosell", "VA 매도 없음"], ["v4", "8Buy V4.0"], ["vr", "VR"],
   // 56-3 (12/02): 56-2 전략 — compare = 비교 전략 다섯(고정 비중·절대 모멘텀·200일선·핼러윈·변동성 타기팅)을 노트북이 펼쳐 돌림
-  ["v22", "8Buy V2.2"], ["v30", "8Buy V3.0"], ["dt", "DT 일봉 근사"], ["ph01", "PH01 (1B+낙폭단계)"], ["compare", "비교 전략(200일선·변동성 타기팅 등)"]];
+  ["v22", "8Buy V2.2"], ["v30", "8Buy V3.0"], ["dt", "DT 일봉 근사"], ["ph01", "PH01 (1B+낙폭단계)"], ["ph02", "PH02 (PH01+VIX 브레이크)"], ["compare", "비교 전략(200일선·변동성 타기팅 등)"]];
 const BT_SYMS = ["TQQQ", "SOXL", "QQQ", "SOXX", "SPY", "UPRO"];
 const BT_DEF = { symbols: ["TQQQ", "SOXL"], strategies: ["hold", "dca", "v4", "vr"], years: 3, capital: 10000, step_months: 3, max_runs: "",
   v4_target: "", v4_splits: "20", vr_start: "50", vr_g: "10", vr_band: "15", vr_pool_limit: "50", va_r: "0.01", va_g: "0.005",
@@ -4978,7 +4978,7 @@ function viewBacktest(s, d) {
       ${lab("슬리피지 %", inp("bt-slip", "slippage", "0.05", 70))}${lab("양도세 % (0 = 안 셈)", inp("bt-tax", "tax", "22", 80))}
       ${lab("기본공제 $ (비우면 1,852)", inp("bt-taxded", "tax_deduct", "1852", 110))}
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">비교 대상 (비우면 그 종목 보유)<input type="text" id="bt-base" value="${esc(p.baseline || "")}" placeholder="예: QQQ" style="width:120px"></label>
-      <label class="small muted" style="display:flex;flex-direction:column;gap:4px">매개변수 흔들기 (이름=값,값)<input type="text" id="bt-sweep" value="${esc(p.sweep || "")}" placeholder="예: v4-splits=30,40,50 · vr-band=10,15,20" style="width:280px"></label>
+      <label class="small muted" style="display:flex;flex-direction:column;gap:4px">매개변수 흔들기 (이름=값,값)<input type="text" id="bt-sweep" value="${esc(p.sweep || "")}" placeholder="예: v4-splits=30,40,50 · ph02-vix-level=25,28,32" style="width:280px"></label>
       ${mode === "fixed" ? "" : `<button class="chip btchip ${p.split_test ? "on" : ""}" id="bt-split" aria-pressed="${!!p.split_test}" title="기간을 앞·뒤 반으로 나눠 순위·우위가 뒤집히면 '불안정' (계산 약 2배)">앞뒤 반 확인</button>`}</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="bt-go" ${run || S.busy ? "disabled" : ""}>${run ? "계산 중…" : "돌리기"}</button>
       <button class="btn" id="bt-reset">기본값으로</button>
