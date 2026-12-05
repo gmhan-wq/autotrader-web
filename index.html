@@ -735,7 +735,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-05a";
+const APP_VERSION = "2026-12-05b";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -3762,9 +3762,45 @@ function viewConstitution(s) {
     <div class="card"><h2>헌법의 효력</h2>
       <div class="small" style="line-height:1.7">
         • 투자헌법은 자동매매 모든 전략의 <b>절대 원칙</b>입니다. 헌법에 반하는 투자는 하지 않습니다.<br>
-        • 수정은 <b>매년 1월에 한 번만</b>, 계좌 주인·관리자·공동 운영자 <b>전원 합의</b>로 합니다.<br>
+        • 수정은 <b>매년 1월에만</b>, 관리자가 제안·사유를 적고(1차) 다시 확인(2차)해야 바뀝니다 (공동 운영자 없음 — ADR 0078, 12/05 사용자).<br>
         • 진행 중인 전략의 값 수정은 단독 결정 + 이중 확인으로 합니다 (전략 → 수정 확인, ADR 0078).</div>
-      <div class="row" style="margin-top:8px"><span class="chip ${jan ? "warn" : ""}">${esc(next)}</span></div></div>`;
+      <div class="row" style="margin-top:8px"><span class="chip ${jan ? "warn" : ""}">${esc(next)}</span>${(S.snap.detail || {}).constitution_amend && S.snap.detail.constitution_amend.local ? ` <span class="chip">1월에 고친 본문</span>` : ""}</div></div>
+    ${constitutionAmendCard()}`;
+}
+// ── 헌법 수정 절차 (ADR 0040 보충, 12/05 사용자): 1월에만 · 관리자 1차 제안(새 본문 + 사유) → 2차 [확인 — 적용] · 노트북이 바로 반영 ──
+function constitutionAmendCard() {
+  const am = (S.snap.detail || {}).constitution_amend;
+  if (!am || !am.open || !S.admin) return "";
+  const pend = am.pending || [];
+  if (pend.length) return `<div class="card" style="border-left:4px solid var(--warn)"><h2>수정 제안 — 확인 대기</h2>
+    ${pend.map((x) => `<div style="margin:6px 0"><div><b>#${x.id}</b> ${esc(x.by)} · ${esc(String(x.at).slice(5, 16).replace("T", " "))} · 사유: ${esc(x.reason)}</div>
+      <details style="margin:4px 0"><summary class="small">새 본문 보기</summary><pre class="small" style="white-space:pre-wrap">${esc(x.text)}</pre></details>
+      <div class="row"><button class="btn primary" data-ccconf="${x.id}">확인 — 적용 (2차)</button> <button class="btn ghost" data-cccan="${x.id}">취소</button></div></div>`).join("")}
+    <div class="small muted">2차를 누르면 노트북이 바로 새 헌법으로 바꿉니다 (옛 본문은 노트북 state/backup 에 남음). 24시간 안에 확인하지 않으면 끝납니다.</div></div>`;
+  return `<div class="card"><h2>헌법 수정 제안 (1월)</h2>
+    <div class="small muted">본문을 고치고 사유를 적어 [1차 기록]을 누르세요. 바로 바뀌지 않고, 같은 화면에서 [확인 — 적용](2차)을 눌러야 바뀝니다.</div>
+    <textarea id="cc-text" rows="18" style="width:100%;margin-top:6px;font-family:inherit">${esc(am.raw || "")}</textarea>
+    <input id="cc-reason" placeholder="사유 (왜 고치는지 — 기록에 남습니다)" style="width:100%;margin-top:6px">
+    <div class="row" style="margin-top:6px"><button class="btn primary" id="cc-prop">1차 기록 (제안)</button> <span class="small muted" id="cc-why"></span></div></div>`;
+}
+function bindConstitution() {
+  const $ = (id) => document.getElementById(id), btn = $("cc-prop");
+  if (btn) btn.onclick = () => {
+    const text = $("cc-text").value, reason = $("cc-reason").value.trim();
+    const am = (S.snap.detail || {}).constitution_amend || {};
+    if (!reason) { $("cc-why").textContent = "사유를 적어 주세요"; return; }
+    if (text.trim() === String(am.raw || "").trim()) { $("cc-why").textContent = "바뀐 곳이 없습니다"; return; }
+    if (!confirm("투자헌법 수정 1차 기록을 남길까요? (아직 바뀌지 않습니다 — 2차 확인 뒤에 바뀜)")) return;
+    send("set_strategy", { constitution: { action: "propose", text, reason, by: S.name }, brief: "투자헌법 수정 제안 (1차)" });
+  };
+  document.querySelectorAll("[data-ccconf]").forEach((b) => b.onclick = () => {
+    if (!confirm(`제안 #${b.dataset.ccconf} 대로 투자헌법을 바꿀까요? (2차 확인 — 노트북이 바로 반영)`)) return;
+    send("set_strategy", { constitution: { action: "confirm", id: Number(b.dataset.ccconf), by: S.name }, brief: `투자헌법 수정 적용 #${b.dataset.ccconf} (2차)` });
+  });
+  document.querySelectorAll("[data-cccan]").forEach((b) => b.onclick = () => {
+    if (!confirm(`제안 #${b.dataset.cccan} 을 취소할까요?`)) return;
+    send("set_strategy", { constitution: { action: "cancel", id: Number(b.dataset.cccan), by: S.name }, brief: `투자헌법 수정 제안 취소 #${b.dataset.cccan}` });
+  });
 }
 // ── 매매 표 (사용자 11/03 설계): 1행 라벨 · 2행 합계 · 3행부터 시작일부터.
 //    이번 주는 날마다, 끝난 주는 주 단위, 4주보다 오래되면 월 단위로 묶는다(누르면 펼침). 무한매수는 싸이클마다 통계 줄.
@@ -5189,6 +5225,7 @@ function bind() {
   document.querySelectorAll("[data-calday]").forEach((b) => b.onclick = () => { S.calDay = b.dataset.calday; S.calMonth = S.calDay.slice(0, 7); render(); });
   document.querySelectorAll("[data-calm]").forEach((b) => b.onclick = () => { S.calMonth = b.dataset.calm; render(); });
   bindClosure();                                                   // 작업 67: PC 관리자 임시 휴장 입력
+  bindConstitution();                                              // ADR 0040 보충: 1월 헌법 수정 (관리자 + 이중 확인)
   document.querySelectorAll("[data-stacc]").forEach((b) => b.onclick = () => { S.statsAcc = b.dataset.stacc; S.statsCalDay = null; render(); });
   document.querySelectorAll("[data-stperiod]").forEach((b) => b.onclick = () => { S.statsPeriod = b.dataset.stperiod; render(); });
   document.querySelectorAll("[data-stseries]").forEach((b) => b.onclick = () => { S.statsSeriesMode = b.dataset.stseries; render(); });
