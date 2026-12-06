@@ -750,7 +750,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-06c";
+const APP_VERSION = "2026-12-06d";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -5480,6 +5480,8 @@ function cliOut(r) {
 }
 function cliResult(name, id) {
   const c = cliData() || {}, req = S.cliReq[id];
+  const sp = (c.allow || {})[name] || {};
+  if (!req && (sp.kind === "gate" || sp.kind === "ledger")) return "";   // 값 바꾸기·장부는 이 자리에서 누른 것만 (다른 전략 줄 결과를 보이지 않게)
   const act = (c.active || []).find((j) => req ? j.req_id === req : j.name === name);
   if (act) return `<div class="cli-res small">${act.status === "running" ? `⏳ 노트북에서 실행 중 (${esc(cliHm(act.started))} 시작)` : "⏳ 노트북 대기 줄에 있음"}</div>`;
   const r = (c.results || []).find((x) => req ? x.req_id === req : x.name === name);
