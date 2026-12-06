@@ -539,6 +539,16 @@ body[data-layout="phone"] .st-cal-cell .dcnt { display: none }
 .vr-leg-dash-max { width: 22px; height: 0; border-top: 2.5px dashed #f87171; display: inline-block }
 .vr-leg-line-eval { width: 22px; height: 0; border-top: 2.8px solid #2b579a; display: inline-block }
 .vr-leg-dot-cur { width: 10px; height: 10px; border-radius: 50%; background: #2b579a; display: inline-block; box-shadow: 0 0 0 2px rgba(43, 87, 154, 0.24) }
+
+/* ADR 0083: 노트북 기능 웹 버튼 (PC·관리자) */
+.cli { margin: 6px 0; padding: 6px 0; border-top: 1px dashed var(--line); }
+.cli-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.cli-f { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.cli-f input[type=text], .cli-f input[type=date], .cli-f select { min-width: 110px; }
+.cli-res { margin-top: 4px; }
+.cli-res.bad { color: var(--bad, #c0392b); }
+.cli-out { max-height: 420px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--bg2, rgba(127,127,127,.08)); padding: 8px; border-radius: 6px; }
+.cli-pend { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
 </style>
 </head>
 <body>
@@ -735,7 +745,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-05f";
+const APP_VERSION = "2026-12-06a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -830,6 +840,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if (S.renderLater
 // ── 즉시 반응(Optimistic UI) · 중복 클릭 방지 · 명령 직후 2초 집중 폴링(Fast-Poll) ──
 function optKeyOf(command, payload) {
   const p = payload || {};
+  if (command === "set_strategy" && p.cli) return "cli:" + (p.cli.req_id || "");     // ADR 0083: 버튼마다 따로
   if (command === "set_strategy" && p.id) return "strat:" + p.id;
   if (command === "toggle_line" && p.sid) return "line:" + p.sid + ":" + (p.trade_date || "") + ":" + p.n;
   if ((command === "approve" || command === "discard") && p.sid) return "draft:" + p.sid;
@@ -957,7 +968,7 @@ const GROUPS = [
   // 모의 (11/07 사용자): 모의는 투자 분석용 — 진행 중 전략의 모의·새 전략 시험·프라이버시를 여기서 자동으로
   // 11/07 저녁: 이름 '모의' → '가투'(가상 투자), '투자 전략 추가' → '투자 전략 연구'(가투 전용 전략)
   ["mock", "가투", [["mockstat", "가투 현황"], ["mocktrades", "가투 매매 기록"], ["research", "투자 전략 연구"], ["backtest", "백테스트"], ["privacy", "프라이버시"]]],   // 백테스트: 11/21 사용자 (ADR 0069)
-  ["settings", "설정", [["accounts", "계좌·API 키"], ["telegram", "텔레그램"], ["security", "2단계 인증"], ["family", "가족·공동 운영"], ["admin", "회원 관리"]]],
+  ["settings", "설정", [["accounts", "계좌·API 키"], ["telegram", "텔레그램"], ["security", "2단계 인증"], ["family", "가족·공동 운영"], ["admin", "회원 관리"], ["system", "시스템 점검"]]],   // 시스템 점검: ADR 0083 (PC·관리자만)
 ];
 const LEGACY_TAB = { settings: "accounts", more: "accounts", orders: "confirm", approve: "confirm", fb_bug: "board", fb_idea: "board" };      // 예전 이름 → 새 화면
 // 작업 ㊹-C (11/21 사용자): 폰 하단 메뉴 = 현황 · 주문 · 전략 · 기록 4개 (가투·설정은 위 '메뉴' 단추로).
@@ -965,7 +976,7 @@ const LEGACY_TAB = { settings: "accounts", more: "accounts", orders: "confirm", 
 const PH_TABS = [["home", "현황"], ["order", "주문"], ["strategy", "전략"], ["record", "기록"]];
 const PH_RECORD = [["perf", "수익률"], ["trades", "매매"], ["calendar", "달력"], ["stats", "통계"]];
 function pagesOf(g) {
-  const p = g[2].filter(([k]) => k !== "admin" || S.admin);
+  const p = g[2].filter(([k]) => (k !== "admin" || S.admin) && (k !== "system" || (S.admin && layout() !== "phone")));
   if (g[0] === "record" && layout() === "phone") return [...PH_RECORD, ...p.filter(([k]) => !PH_RECORD.some(([x]) => x === k))];
   return p;
 }
@@ -988,32 +999,33 @@ function currentView() {
   let v;
   switch (S.tab) {
     case "home": v = viewHome(S.snap, true); break;
-    case "stats": v = need((s) => layout() === "phone" ? phoneStatsSection(s, S.snap.detail || {}) : viewStats(s)); break;
+    case "stats": v = need((s) => layout() === "phone" ? phoneStatsSection(s, S.snap.detail || {}) : viewStats(s) + cliStatsCard()); break;
     case "perf": v = need((s) => viewPerf(s, S.snap.detail || {})); break;      // 작업 ㊹-A: 폰 기록 → 수익률
     case "confirm": v = viewOrders() + cmdList("order"); break;          // 작업 ⑮: 주문 메뉴는 주문만 (사진 초안은 기록 → 사진 올리기)
-    case "auto": v = viewAuto(); break;
-    case "mockstat": v = need(viewMock); break;
+    case "auto": v = viewAuto() + cliAutoCard(); break;
+    case "mockstat": v = cliCard("PH02 이번 주 국면·배수", cliBox("ph02-status", { label: "원인 보기" })) + need(viewMock); break;
     case "mocktrades": S.tradeKind = "mock"; v = need(viewTrades); break;
-    case "upload": S.upOpen = !draftCount() || S.upOpen; v = (draftCount() ? `<div class="msg">📷 확인할 사진 ${draftCount()}건 — 주문표 사진이 가투와 다릅니다. 사진은 검증만 하고 주문은 바꾸지 않습니다 (ADR 0055). 차이를 보고 [확인함]을 누르세요. 지난 날짜 것은 노트북이 자동 정리합니다.</div>` + viewApprove() : "") + viewFailedPhotos() + viewMethodChecks() + viewOcrStats()
+    case "upload": S.upOpen = !draftCount() || S.upOpen; v = (draftCount() ? `<div class="msg">📷 확인할 사진 ${draftCount()}건 — 주문표 사진이 가투와 다릅니다. 사진은 검증만 하고 주문은 바꾸지 않습니다 (ADR 0055). 차이를 보고 [확인함]을 누르세요. 지난 날짜 것은 노트북이 자동 정리합니다.</div>` + viewApprove() : "") + viewFailedPhotos() + viewMethodChecks() + viewOcrStats() + cliCard("사진 다시 판독·검증 (노트북)", cliBox("ocr-retry-failed", { label: "판독 실패 사진 다시 판독" }) + cliBox("method-check", { label: "방법 검증 다시 돌리기" }))
       + uploadCard() + `<div class="small muted">텔레그램으로 보내도 됩니다 — 사진 밑 [무한매수][VR][프라이버시] 버튼으로 종류를 고릅니다 (설명에 soxl·tqqq·vr 을 적으면 바로). 판독 결과는 기록 → 주문표 달력의 '사진 판독 기록'.</div>` + cmdList("photo"); break;
     case "mystrat": v = need(myStrategies); break;
     case "research": S.addMock = true; v = need(addStrategy); break;
     case "backtest": v = need((s) => viewBacktest(s, S.snap.detail || {})); break;
-    case "addstrat": S.addMock = false; v = need(addStrategy); break;
-    case "consensus": v = viewConsensus(); break;
-    case "privacy": v = need(privacyCard) + privacyLog(); break;   // 올리기는 기록 → 사진 올리기 (작업 ⑪)
+    case "addstrat": S.addMock = false; v = need(addStrategy) + cliCalcCard(); break;
+    case "consensus": v = viewConsensus() + cliPending(); break;   // ADR 0083: 노트북·웹 1차 기록 → 2차 확인·취소
+    case "privacy": v = cliCard("프라이버시 규칙 (노트북)", cliBox("privacy-report") + cliBox("privacy-ingest")) + need(privacyCard) + privacyLog(); break;   // 올리기는 기록 → 사진 올리기 (작업 ⑪)
     case "calendar": v = viewCalendar(); break;
     case "orderlog": v = need(viewOrderLog); break;
-    case "trades": S.tradeKind = "real"; v = need(viewTrades); break;
+    case "trades": S.tradeKind = "real"; v = cliCard("매매 표 견주기", cliBox("book-check", { label: "견주기" }), "메리츠 줄과 주문표 줄이 다른 날을 찾습니다 (조회만).") + need(viewTrades); break;
     case "constitution": v = need(viewConstitution); break;
-    case "principles": v = need(viewPrinciples); break;        // 57-2 원칙 엔진 (ADR 0070)
+    case "principles": v = need(viewPrinciples) + cliCard("원칙 알림 지금 계산", cliBox("principles-alerts", { label: "지금 계산" }), "매일 07:10 자기 점검 때 하는 계산을 지금 한 번 (조회만)."); break;        // 57-2 원칙 엔진 (ADR 0070) · ADR 0083 버튼
     case "sessions": v = viewSessions(s); break;              // 노트북 연결 전에도 (브라우저 계산)
-    case "board": v = viewBoard(); break;
+    case "board": v = cliBoardCard() + viewBoard(); break;
 
-    case "accounts": v = need(accountsView); break;
-    case "telegram": v = need(telegramCard); break;
+    case "accounts": v = need(accountsView) + cliCard("메리츠 API 연결 확인", cliBox("check-api", { label: "연결 확인" }), "조회만 — 키는 노트북 .env 에만 있습니다."); break;
+    case "telegram": v = need(telegramCard) + cliCard("텔레그램 시험", cliBox("telegram-test", { label: "시험 메시지 보내기" })); break;
     case "security": v = mfaCard(); break;                    // 웹 보안 ② 2단계 인증 (ADR 0035, 11/15)
     case "admin": v = viewAdmin(); break;
+    case "system": v = viewSystem(); break;                     // ADR 0083: 설정 › 시스템 점검 (PC·관리자)
     default: v = viewFamily();
   }
   return subNav() + v;
@@ -1356,7 +1368,7 @@ function foldBox(key, hidden, html) {
 }
 function ordersMissing(r, acc) {
   if (!r) return `<div class="card"><div class="empty">${acc && acc.api ? "노트북이 아직 메리츠 보유를 조회하지 않았습니다 (봇 재시작 뒤 몇 분)." : "이 계좌는 API 키가 없어 메리츠 보유로 계산할 수 없습니다."}</div></div>`;
-  if (r.error) return `<div class="card"><div class="empty">메리츠 보유 조회 실패 (${esc(r.error)}) — 노트북에서 autotrader doctor 로 확인</div></div>`;
+  if (r.error) return `<div class="card"><div class="empty">메리츠 보유 조회 실패 (${esc(r.error)}) — 노트북에서 autotrader doctor 로 확인</div>${cliBox("doctor", { id: "fail-doctor-" + ((acc && acc.id) || ""), label: "지금 점검" })}</div>`;
   return "";
 }
 // VR: 2주 단위 예약주문(기간잔량). 주문표(사다리)를 바로 보여 주고 manual 로 예약 (11/07 사용자)
@@ -1647,7 +1659,8 @@ function viewHome(snap, mine) {
   if (isPhone) phoneHome(s, d, strat, B);          // 작업 ㊹-C: 폰 현황 = 평가금 → 할 일 띠 → 시세 두 칸 → 오늘 밤 주문 → 전략 → 수익률 그래프
   else B.push(["strategies", "전략별 현황", `<section class="cards" aria-label="전략별 현황">${strat.map((g) => strategyCard(s, g)).join("")}</section>`]);
   if (!isPhone) B.push(["market", "시세", marketStrip(s)]);
-  B.push(["weekly", "주봉 지지선 나침반", weeklyCard(d)]);   // ADR 0076: SOXX·QQQ 120·200주선·지지선·RSI·VIX (표시만)
+  B.push(["weekly", "주봉 지지선 나침반", weeklyCard(d)]);
+  if (mine && cliOn()) B.push(["nbtools", "메리츠 조회 (노트북)", cliHomeCard()]);   // ADR 0083: PC·관리자만   // ADR 0076: SOXX·QQQ 120·200주선·지지선·RSI·VIX (표시만)
   B.push(["equity", "자산 추이", `<div class="card eqcard"><div class="row between">${isPhone ? "<h2>수익률</h2>" : "<h2>자산(USD)</h2>"}</div>${equityChart(d.equity || [])}</div>`]);
   return out + arrangeBlocks(B, mine);
 }
@@ -5226,6 +5239,7 @@ function bind() {
   document.querySelectorAll("[data-calm]").forEach((b) => b.onclick = () => { S.calMonth = b.dataset.calm; render(); });
   bindClosure();                                                   // 작업 67: PC 관리자 임시 휴장 입력
   bindConstitution();                                              // ADR 0040 보충: 1월 헌법 수정 (관리자 + 이중 확인)
+  bindCli();                                                       // ADR 0083: 노트북 기능 웹 버튼 (PC·관리자)
   document.querySelectorAll("[data-stacc]").forEach((b) => b.onclick = () => { S.statsAcc = b.dataset.stacc; S.statsCalDay = null; render(); });
   document.querySelectorAll("[data-stperiod]").forEach((b) => b.onclick = () => { S.statsPeriod = b.dataset.stperiod; render(); });
   document.querySelectorAll("[data-stseries]").forEach((b) => b.onclick = () => { S.statsSeriesMode = b.dataset.stseries; render(); });
@@ -5408,6 +5422,136 @@ function bind() {
     await loadFamily(); render(); });
 }
 
+// ── ADR 0083 (12/06 사용자): 노트북 명령을 웹 PC 화면의 그 자리 버튼으로 — 공통 부품 하나 ──
+// PC + 관리자 + 내 현황일 때만 보인다 (폰 화면은 그대로). 입력 칸은 노트북이 보내 준 정의(detail.cli.allow)로 만든다.
+// 보내기: 기존 set_strategy 명령의 payload.cli = {name, args, req_id} (Supabase 명령 종류는 늘리지 않음).
+// 결과: 노트북이 스냅숏 detail.cli.results 에 실어 보냄 → req_id 로 그 버튼 자리에 표시.
+S.cliReq = S.cliReq || {};          // 버튼 자리 id → 마지막으로 보낸 req_id
+S.cliVals = S.cliVals || {};        // 입력 칸 값 (화면을 다시 그려도 남게)
+function cliOn() { return !!(S.admin && layout() !== "phone" && S.snap && S.user && owner() === S.user.id); }
+function cliData() { return ((S.snap && S.snap.detail) || {}).cli || null; }
+const cliHm = (t) => t ? String(t).slice(5, 16).replace("T", " ") : "";
+function cliAccounts(withAll) {
+  const accs = Object.entries(((S.snap || {}).summary || {}).accounts || {}).map(([aid, a]) => [aid, (a && (a.name || a.label)) || aid]);
+  return (withAll ? [["all", "모든 계좌"]] : []).concat(accs);
+}
+function cliStrategies() {
+  return Object.values(((S.snap || {}).summary || {}).accounts || {}).flatMap((a) => (a.strategies || []).map((g) => [g.id, g.name || g.id]));
+}
+function cliField(id, a) {
+  const fid = `cli-${id}-${a.key}`, saved = S.cliVals[fid], val = saved != null ? saved : (a.default != null ? String(a.default) : "");
+  const lab = `<span class="small muted">${esc(a.label)}${a.req ? " *" : ""}</span>`;
+  if (a.type === "flag") return `<label class="cli-f small"><input type="checkbox" id="${fid}" data-cli-f ${saved ? "checked" : ""}> ${esc(a.label)}</label>`;
+  let opts = null;
+  if (a.type === "choice") opts = a.choices.map((c) => [c, c]);
+  if (a.type === "account") opts = cliAccounts(a.all);
+  if (a.type === "sid") opts = cliStrategies();
+  if (opts) return `<label class="cli-f">${lab}<select id="${fid}" data-cli-f>${a.req ? "" : `<option value="">${a.type === "sid" ? "모두" : "기본"}</option>`}${opts.map(([v, l]) =>
+    `<option value="${esc(v)}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  const type = a.type === "date" ? "date" : "text", mode = ["int", "num", "cid"].includes(a.type) ? `inputmode="decimal"` : "";
+  return `<label class="cli-f">${lab}<input type="${type}" ${mode} id="${fid}" data-cli-f value="${esc(val)}" placeholder="${esc(a.type === "symbols" ? "TQQQ SOXL" : "")}"></label>`;
+}
+// 버튼 하나 (+ 칸 + 결과). o = {id, label, fixed: {칸: 값}, hide: [칸], confirm: "확인 창 문구", primary}
+function cliBox(name, o) {
+  o = o || {};
+  if (!cliOn()) return "";
+  const c = cliData(), id = o.id || name;
+  if (!c) return `<div class="cli small muted">노트북 기능: 노트북 연결을 기다리는 중</div>`;
+  const spec = (c.allow || {})[name];
+  if (!spec) return "";                                  // 노트북이 아직 이 기능을 모름 (update 전)
+  const fixed = o.fixed || {}, hide = o.hide || [];
+  const fields = spec.args.filter((a) => !(a.key in fixed) && !hide.includes(a.key)).map((a) => cliField(id, a)).join("");
+  return `<div class="cli" data-cli-box="${esc(id)}"><div class="cli-row">${fields}<button type="button" class="btn ${o.primary ? "primary" : ""}" data-cli="${esc(name)}" data-cli-id="${esc(id)}"
+    data-cli-fixed="${esc(JSON.stringify(fixed))}" ${o.confirm ? `data-cli-confirm="${esc(o.confirm)}"` : ""}>${esc(o.label || spec.label)}${spec.long ? " ⏳" : ""}</button></div>${o.noResult ? "" : cliResult(name, id)}</div>`;
+}
+function cliOut(r) {
+  return `${r.ok ? "✅" : "⚠️"} <span class="small muted">${esc(cliHm(r.ended))}${r.by ? " · " + esc(r.by) : ""}</span> ${esc(r.summary || "")}
+    <details class="cli-more"><summary class="small">자세히 (노트북 화면 그대로)</summary><pre class="cli-out">${esc(r.output || "")}</pre></details>`;
+}
+function cliResult(name, id) {
+  const c = cliData() || {}, req = S.cliReq[id];
+  const act = (c.active || []).find((j) => req ? j.req_id === req : j.name === name);
+  if (act) return `<div class="cli-res small">${act.status === "running" ? `⏳ 노트북에서 실행 중 (${esc(cliHm(act.started))} 시작)` : "⏳ 노트북 대기 줄에 있음"}</div>`;
+  const r = (c.results || []).find((x) => req ? x.req_id === req : x.name === name);
+  if (r) return `<div class="cli-res">${cliOut(r)}</div>`;
+  if (req) {
+    const cmd = (S.cmds || []).find((x) => ((x.payload || {}).cli || {}).req_id === req);
+    if (cmd && cmd.status === "failed") return `<div class="cli-res small bad">⚠️ ${esc(cmd.result || "거절")}</div>`;
+    return `<div class="cli-res small muted">노트북 응답 기다리는 중 — 마지막 연결 ${esc(ago(S.snap.taken_at))}</div>`;
+  }
+  return "";
+}
+function cliCard(title, inner, note) {
+  if (!cliOn() || !inner) return "";
+  return `<div class="card cli-card"><h2>${esc(title)} <span class="chip">PC·관리자</span></h2>${note ? `<div class="small muted">${note}</div>` : ""}${inner}</div>`;
+}
+function bindCli() {
+  document.querySelectorAll("[data-cli-f]").forEach((el) => el.onchange = el.oninput = () => { S.cliVals[el.id] = el.type === "checkbox" ? el.checked : el.value; });
+  document.querySelectorAll("[data-cli]").forEach((b) => b.onclick = () => {
+    const name = b.dataset.cli, id = b.dataset.cliId, c = cliData(), spec = c && (c.allow || {})[name];
+    if (!spec) return;
+    let args = {};
+    try { args = JSON.parse(b.dataset.cliFixed || "{}"); } catch (e) { args = {}; }
+    for (const a of spec.args) {
+      const el = document.getElementById(`cli-${id}-${a.key}`);
+      if (!el) continue;
+      if (a.type === "flag") { if (el.checked) args[a.key] = true; }
+      else if (String(el.value).trim() !== "") args[a.key] = String(el.value).trim();
+    }
+    const miss = spec.args.filter((a) => a.req && !(a.key in args));
+    if (miss.length) { S.msg = { bad: true, text: `칸을 채워 주세요: ${miss.map((a) => a.label).join(", ")}` }; render(); return; }
+    if (b.dataset.cliConfirm && !confirm(b.dataset.cliConfirm)) return;
+    const req = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    S.cliReq[id] = req;
+    send("set_strategy", { cli: { name, args, req_id: req } });
+  });
+}
+// ── 화면별 자리 ──
+function cliHomeCard() {           // 자산: 메리츠 예약주문 목록 · 지금 점검
+  return cliCard("메리츠 조회 (노트북)", cliBox("reserved", { id: "home-reserved", label: "예약주문 보기" }) + cliBox("doctor", { id: "home-doctor", label: "지금 점검" }) + cliBox("weekly-chart", { label: "주봉 나침반 지금 받기" }),
+    "노트북이 메리츠에 물어본 결과를 그대로 보여 줍니다 (조회만).");
+}
+function cliStatsCard() {          // 통계: 실제 vs 모의·가투 체결 비교
+  return cliCard("실제 vs 모의·가투 체결 비교", cliBox("live-vs-gatu") + cliBox("compare-real") + cliBox("daily-report"),
+    "날짜를 비우면 직전 거래일. 조회만 합니다.");
+}
+function cliAutoCard() {           // auto: 준비도 · 주문 감시 한 번
+  return cliCard("auto 준비·점검", cliBox("live-readiness") + cliBox("v4-readiness") + cliBox("watch-orders", { id: "auto-watch", hide: ["raw", "date"] }));
+}
+function cliBoardCard() {          // 알림: 자기 점검 · 브리핑
+  return cliCard("지금 실행", cliBox("self-check", { label: "자기 점검 지금 실행" }) + cliBox("brief", { label: "브리핑 지금 만들기" }),
+    "텔레그램으로는 보내지 않고 이 화면에만 보여 줍니다.");
+}
+function cliCalcCard() {           // 전략 추가: 계산기 (계산만, 저장 안 함)
+  return cliCard("계산기 (저장하지 않음)", cliBox("plan-mumae") + cliBox("plan-vr") + cliBox("mumae-join"));
+}
+function cliPending() {            // 수정 확인: 노트북·웹 1차 기록 → 2차 확인·취소
+  if (!cliOn()) return "";
+  const c = cliData();
+  if (!c) return cliCard("1차 기록 — 2차 확인 대기", `<div class="small muted">노트북 연결을 기다리는 중</div>`);
+  const rows = c.pending || [];
+  const done = (c.results || []).filter((r) => r.name === "confirm-change" || r.name === "cancel-change").slice(0, 3);
+  const list = rows.length ? rows.map((r) => `<div class="cli-pend"><div><b>#${r.id}</b> ${esc(r.summary || "")}
+      <div class="small muted">사유: ${esc(r.reason || "")} · 1차 ${esc(cliHm(r.at))} (${esc(r.source || "노트북")}) · ${esc(cliHm(r.expires))} 까지</div>
+      ${cliResult("confirm-change", "cc" + r.id)}</div>
+    <div class="row">${cliBox("confirm-change", { id: "cc" + r.id, label: "2차 확인", primary: true, fixed: { cid: String(r.id) },
+      noResult: true, confirm: `2차 확인 #${r.id}\n\n내용: ${r.summary}\n사유: ${r.reason}\n1차: ${cliHm(r.at)} (${r.source || "노트북"})\n\n[확인]을 누르면 지금 적용합니다 (ADR 0078 이중 확인).` })}
+      ${cliBox("cancel-change", { id: "xc" + r.id, label: "취소", fixed: { cid: String(r.id) }, confirm: `#${r.id} 1차 기록을 취소할까요? (적용하지 않음)` })}</div></div>`).join("")
+    : `<div class="small muted">확인 대기 중인 1차 기록이 없습니다.</div>`;
+  return cliCard("1차 기록 — 2차 확인 대기 (노트북·웹 명령)", list + (done.length ? `<h3>최근 2차 확인·취소</h3>${done.map((r) => `<div class="cli-res">${cliOut(r)}</div>`).join("")}` : ""),
+    "노트북 `--apply --agreed` 또는 웹에서 적은 1차 기록입니다. 24시간 안에 2차 확인하지 않으면 끝납니다.");
+}
+function viewSystem() {            // 설정 › 시스템 점검 (새 화면 1개, PC·관리자)
+  if (!cliOn()) return `<div class="card"><div class="empty">시스템 점검은 PC 화면에서 관리자만 볼 수 있습니다.</div></div>`;
+  const c = cliData();
+  const log = c ? [...(c.active || []).map((j) => `<tr><td>${esc(cliHm(j.queued))}</td><td>${esc(((c.allow || {})[j.name] || {}).label || j.name)}</td><td>${esc(j.by || "")}</td><td>⏳ ${j.status === "running" ? "실행 중" : "대기"}</td></tr>`),
+    ...(c.results || []).map((r) => `<tr><td>${esc(cliHm(r.ended))}</td><td>${esc(((c.allow || {})[r.name] || {}).label || r.name)}</td><td>${esc(r.by || "")}</td><td>${cliOut(r)}</td></tr>`)].join("") : "";
+  return cliCard("환경 점검", cliBox("doctor") + cliBox("jobs"), "노트북 `autotrader doctor`·`jobs` 와 같은 결과입니다.")
+    + cliCard("정답 시험", cliBox("golden-check", { label: "정답 시험 돌리기 (보기만)" }), "지난 승인 주문표와 같은 답인지 봅니다. 새 정답으로 바꾸기(--accept)는 노트북에서만.")
+    + cliCard("원본 진단", cliBox("holdings-raw-check") + cliBox("quote-raw-check") + cliBox("watch-orders", { id: "sys-watch-raw", label: "주문 감시 원본", fixed: { raw: true } }) + cliBox("check-api", { id: "sys-check-api" }))
+    + cliCard("기기·프로필", cliBox("host") + cliBox("profile") + cliBox("telegram-test", { id: "sys-tg" }), "보기만 — 기기 넘기기·프로필 추가는 노트북에서만.")
+    + cliCard("웹에서 누른 노트북 기능 기록 (최근)", log ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>때</th><th>기능</th><th>누가</th><th>결과</th></tr></thead><tbody>${log}</tbody></table></div>` : `<div class="small muted">아직 없습니다.</div>`);
+}
 // ── 시작 ──
 // 11/07: '불러오는 중'에서 멈추지 않게 — 응답이 늦으면 시간 제한 + 안내 + 다시 시도
 const withTimeout = (pr, ms, what) => Promise.race([pr, new Promise((_, bad) => setTimeout(() => bad(new Error(what + " 응답이 " + Math.round(ms / 1000) + "초 넘게 없음")), ms))]);
