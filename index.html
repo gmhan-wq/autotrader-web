@@ -750,7 +750,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-06d";
+const APP_VERSION = "2026-12-06e";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -5735,7 +5735,9 @@ function viewSystem() {            // 설정 › 시스템 점검 (새 화면 1�
   const c = cliData();
   const log = c ? [...(c.active || []).map((j) => `<tr><td>${esc(cliHm(j.queued))}</td><td>${esc(((c.allow || {})[j.name] || {}).label || j.name)}</td><td>${esc(j.by || "")}</td><td>⏳ ${j.status === "running" ? "실행 중" : "대기"}</td></tr>`),
     ...(c.results || []).map((r) => `<tr><td>${esc(cliHm(r.ended))}</td><td>${esc(((c.allow || {})[r.name] || {}).label || r.name)}</td><td>${esc(r.by || "")}</td><td>${cliOut(r)}</td></tr>`)].join("") : "";
-  return cliHaltCard() + cliCard("환경 점검", cliBox("doctor") + cliBox("jobs"), "노트북 `autotrader doctor`·`jobs` 와 같은 결과입니다.")
+  const al = Object.values((c && c.allow) || {}), cnt = (k) => al.filter((x) => x.kind === k).length;
+  const ver = `<div class="small muted">웹 화면 버전 <b>${esc(APP_VERSION)}</b> · 노트북이 보낸 기능 ${al.length}개 (읽기 ${cnt("read")} · 이중 확인 ${cnt("gate")} · 장부 ${cnt("ledger")}) — 장부가 0개면 노트북 update·봇 재시작 전, 버전이 예전이면 키보드 Ctrl+F5</div>`;
+  return cliHaltCard() + cliCard("환경 점검", ver + cliBox("doctor") + cliBox("jobs"), "노트북 `autotrader doctor`·`jobs` 와 같은 결과입니다.")
     + cliCard("정답 시험", cliBox("golden-check", { label: "정답 시험 돌리기 (보기만)" }), "지난 승인 주문표와 같은 답인지 봅니다. 새 정답으로 바꾸기(--accept)는 노트북에서만.")
     + cliCard("원본 진단", cliBox("holdings-raw-check") + cliBox("quote-raw-check") + cliBox("watch-orders", { id: "sys-watch-raw", label: "주문 감시 원본", fixed: { raw: true } }) + cliBox("check-api", { id: "sys-check-api" }))
     + cliCard("기기·프로필", cliBox("host") + cliBox("profile") + cliBox("telegram-test", { id: "sys-tg" }), "보기만 — 기기 넘기기·프로필 추가는 노트북에서만.")
