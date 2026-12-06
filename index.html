@@ -750,7 +750,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-06b";
+const APP_VERSION = "2026-12-06c";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -1008,7 +1008,7 @@ function currentView() {
     case "perf": v = need((s) => viewPerf(s, S.snap.detail || {})); break;      // 작업 ㊹-A: 폰 기록 → 수익률
     case "confirm": v = viewOrders() + cmdList("order"); break;          // 작업 ⑮: 주문 메뉴는 주문만 (사진 초안은 기록 → 사진 올리기)
     case "auto": v = cliRampCard() + viewAuto() + cliAutoCard(); break;
-    case "mockstat": v = cliCard("PH02 이번 주 국면·배수", cliBox("ph02-status", { label: "원인 보기" })) + need(viewMock); break;
+    case "mockstat": v = cliCard("PH02 이번 주 국면·배수", cliBox("ph02-status", { label: "원인 보기" })) + cliMockCard() + need(viewMock); break;
     case "mocktrades": S.tradeKind = "mock"; v = need(viewTrades); break;
     case "upload": S.upOpen = !draftCount() || S.upOpen; v = (draftCount() ? `<div class="msg">📷 확인할 사진 ${draftCount()}건 — 주문표 사진이 가투와 다릅니다. 사진은 검증만 하고 주문은 바꾸지 않습니다 (ADR 0055). 차이를 보고 [확인함]을 누르세요. 지난 날짜 것은 노트북이 자동 정리합니다.</div>` + viewApprove() : "") + viewFailedPhotos() + viewMethodChecks() + viewOcrStats() + cliCard("사진 다시 판독·검증 (노트북)", cliBox("ocr-retry-failed", { label: "판독 실패 사진 다시 판독" }) + cliBox("method-check", { label: "방법 검증 다시 돌리기" }))
       + uploadCard() + `<div class="small muted">텔레그램으로 보내도 됩니다 — 사진 밑 [무한매수][VR][프라이버시] 버튼으로 종류를 고릅니다 (설명에 soxl·tqqq·vr 을 적으면 바로). 판독 결과는 기록 → 주문표 달력의 '사진 판독 기록'.</div>` + cmdList("photo"); break;
@@ -1020,7 +1020,7 @@ function currentView() {
     case "privacy": v = cliCard("프라이버시 규칙 (노트북)", cliBox("privacy-report") + cliBox("privacy-ingest")) + need(privacyCard) + privacyLog(); break;   // 올리기는 기록 → 사진 올리기 (작업 ⑪)
     case "calendar": v = viewCalendar(); break;
     case "orderlog": v = need(viewOrderLog); break;
-    case "trades": S.tradeKind = "real"; v = cliCard("매매 표 견주기", cliBox("book-check", { label: "견주기" }), "메리츠 줄과 주문표 줄이 다른 날을 찾습니다 (조회만).") + need(viewTrades); break;
+    case "trades": S.tradeKind = "real"; v = cliCard("매매 표 견주기", cliBox("book-check", { label: "견주기" }), "메리츠 줄과 주문표 줄이 다른 날을 찾습니다 (조회만).") + cliTradesCard() + need(viewTrades); break;
     case "constitution": v = need(viewConstitution); break;
     case "principles": v = need(viewPrinciples) + cliCard("원칙 알림 지금 계산", cliBox("principles-alerts", { label: "지금 계산" }), "매일 07:10 자기 점검 때 하는 계산을 지금 한 번 (조회만).") + cliPrincipleSet(); break;        // 57-2 원칙 엔진 (ADR 0070) · ADR 0083 버튼
     case "sessions": v = viewSessions(s); break;              // 노트북 연결 전에도 (브라우저 계산)
@@ -1666,7 +1666,8 @@ function viewHome(snap, mine) {
   else B.push(["strategies", "전략별 현황", `<section class="cards" aria-label="전략별 현황">${strat.map((g) => strategyCard(s, g)).join("")}</section>`]);
   if (!isPhone) B.push(["market", "시세", marketStrip(s)]);
   B.push(["weekly", "주봉 지지선 나침반", weeklyCard(d)]);
-  if (mine && cliOn()) B.push(["nbtools", "메리츠 조회 (노트북)", cliHomeCard()]);   // ADR 0083: PC·관리자만   // ADR 0076: SOXX·QQQ 120·200주선·지지선·RSI·VIX (표시만)
+  if (mine && cliOn()) B.push(["nbtools", "메리츠 조회 (노트북)", cliHomeCard()]);
+  if (mine && cliOn()) B.push(["nbledger", "장부 바로잡기 (노트북)", cliLedgerHomeCard()]);   // ADR 0083 3단계   // ADR 0083: PC·관리자만   // ADR 0076: SOXX·QQQ 120·200주선·지지선·RSI·VIX (표시만)
   B.push(["equity", "자산 추이", `<div class="card eqcard"><div class="row between">${isPhone ? "<h2>수익률</h2>" : "<h2>자산(USD)</h2>"}</div>${equityChart(d.equity || [])}</div>`]);
   return out + arrangeBlocks(B, mine);
 }
@@ -5469,8 +5470,9 @@ function cliBox(name, o) {
   if (!spec) return "";                                  // 노트북이 아직 이 기능을 모름 (update 전)
   const fixed = o.fixed || {}, hide = o.hide || [];
   const fields = spec.args.filter((a) => !(a.key in fixed) && !hide.includes(a.key)).map((a) => cliField(id, a, (o.opts || {})[a.key])).join("");
-  return `<div class="cli" data-cli-box="${esc(id)}"><div class="cli-row">${fields}<button type="button" class="btn ${o.primary ? "primary" : ""}" data-cli="${esc(name)}" data-cli-id="${esc(id)}"
-    data-cli-fixed="${esc(JSON.stringify(fixed))}" ${o.confirm ? `data-cli-confirm="${esc(o.confirm)}"` : ""}>${esc(o.label || spec.label)}${spec.long ? " ⏳" : ""}</button></div>${o.noResult ? "" : cliResult(name, id)}</div>`;
+  const btn = o.noButton ? "" : `<button type="button" class="btn ${o.primary ? "primary" : ""}" data-cli="${esc(name)}" data-cli-id="${esc(id)}"
+    data-cli-fixed="${esc(JSON.stringify(fixed))}" ${o.confirm ? `data-cli-confirm="${esc(o.confirm)}"` : ""}>${esc(o.label || spec.label)}${spec.long ? " ⏳" : ""}</button>`;
+  return `<div class="cli" data-cli-box="${esc(id)}"><div class="cli-row">${fields}${btn}</div>${o.noResult || o.noButton ? "" : cliResult(name, id)}</div>`;
 }
 function cliOut(r) {
   return `${r.ok ? "✅" : "⚠️"} <span class="small muted">${esc(cliHm(r.ended))}${r.by ? " · " + esc(r.by) : ""}</span> ${esc(r.summary || "")}
@@ -5517,7 +5519,7 @@ function bindCli() {
     if (b.dataset.cliConfirm && !confirm(b.dataset.cliConfirm)) return;
     const req = cliNewReq();
     S.cliReq[id] = req;
-    if (spec.kind === "gate") S.cliPrev[id] = { req, key: cliKey(args) };     // 이 미리 보기 뒤에만 1차 기록
+    if (spec.kind === "gate" || spec.kind === "ledger") S.cliPrev[id] = { req, key: cliKey(args) };     // 이 미리 보기 뒤에만 1차 기록·적용
     send("set_strategy", { cli: { name, args, req_id: req } });
   });
   document.querySelectorAll("[data-cli-stage]").forEach((b) => b.onclick = () => {        // 2단계: 사유 + 1차 기록
@@ -5533,6 +5535,24 @@ function bindCli() {
     S.cliVals[`cli-${id}-__reason`] = "";
     send("set_strategy", { cli: { name, args: Object.assign({}, args, { apply: true, agreed: reason }), req_id: req } });
   });
+  document.querySelectorAll("[data-cli-apply]").forEach((b) => b.onclick = async () => {   // 3단계: 업로드 암호로 잠가 [적용]
+    const name = b.dataset.cliApply, id = b.dataset.cliId, c = cliData(), spec = c && (c.allow || {})[name];
+    if (!spec || !cliGateReady(name, id, b.dataset.cliFixed)) { cliGateRefresh(); return; }
+    const args = cliArgs(spec, id, b.dataset.cliFixed), pEl = document.getElementById(`cli-${id}-__pass`), pass = pEl ? pEl.value : "";
+    const miss = spec.args.filter((a) => a.req && !(a.key in args));
+    if (miss.length) { S.msg = { bad: true, text: `칸을 채워 주세요: ${miss.map((a) => a.label).join(", ")}` }; render(); return; }
+    if (!pass || pass.length < 12) { S.msg = { bad: true, text: "업로드 암호(12자 이상)를 다시 넣어 주세요 — 장부를 바꾸는 두 번째 열쇠입니다" }; render(); return; }
+    const vals = spec.args.filter((a) => a.key in args).map((a) => `${a.label}: ${args[a.key] === true ? "예" : args[a.key]}`).join("\n");
+    if (!confirm(`장부 적용 — ${spec.label}\n\n${vals || "(칸 없음)"}\n\n[확인]을 누르면 노트북이 지금 저장합니다.`)) return;
+    const req = cliNewReq();
+    const body = { name, args, req_id: req, ts: new Date().toISOString() };
+    const blob = await lockBytes(new TextEncoder().encode(JSON.stringify(body)), "cli", pass);
+    const u8 = new Uint8Array(await blob.arrayBuffer()); let bin = ""; for (const x of u8) bin += String.fromCharCode(x);
+    if (pEl) pEl.value = "";
+    S.cliReq[id + ":s"] = req;
+    S.cliPrev[id] = null;                                   // 한 번 적용하면 다시 미리 보기부터
+    send("set_strategy", { cli: { name, args: Object.assign({}, args, { apply: true }), req_id: req, sealed: btoa(bin) } });
+  });
   document.querySelectorAll("[data-cli-open]").forEach((d) => d.ontoggle = () => { S.cliVals[d.dataset.cliOpen] = d.open; });
   cliGateRefresh();
 }
@@ -5540,6 +5560,7 @@ function bindCli() {
 S.cliPrev = S.cliPrev || {};        // 버튼 자리 id → 마지막 미리 보기 {req, key}
 function cliGateReady(name, id, fixedJson) {       // 같은 값으로 성공한 미리 보기가 10분 안에 있나 (노트북도 다시 검사)
   const c = cliData(), spec = c && (c.allow || {})[name], pv = S.cliPrev[id];
+  if (spec && spec.nopreview) return true;
   if (!spec || !pv) return false;
   const r = (c.results || []).find((x) => x.req_id === pv.req);
   if (!r || !r.ok) return false;
@@ -5548,11 +5569,13 @@ function cliGateReady(name, id, fixedJson) {       // 같은 값으로 성공한
   return cliKey(cliArgs(spec, id, fixedJson)) === pv.key;
 }
 function cliGateRefresh() {
-  document.querySelectorAll("[data-cli-stage]").forEach((b) => {
-    const ok = cliGateReady(b.dataset.cliStage, b.dataset.cliId, b.dataset.cliFixed);
+  document.querySelectorAll("[data-cli-stage],[data-cli-apply]").forEach((b) => {
+    const ledger = !!b.dataset.cliApply, name = b.dataset.cliStage || b.dataset.cliApply;
+    const ok = cliGateReady(name, b.dataset.cliId, b.dataset.cliFixed);
     b.disabled = !ok;
     const hint = document.getElementById(`cli-${b.dataset.cliId}-__hint`);
-    if (hint) hint.textContent = ok ? "미리 보기와 같은 값입니다 — 사유를 적고 1차 기록" : `먼저 [미리 보기] (같은 값으로 ${(cliData() || {}).preview_min || 10}분 안) — 값을 바꾸면 다시 미리 보기`;
+    if (hint) hint.textContent = ok ? (ledger ? "미리 보기와 같은 값입니다 — 업로드 암호를 넣고 적용" : "미리 보기와 같은 값입니다 — 사유를 적고 1차 기록")
+      : `먼저 [미리 보기] (같은 값으로 ${(cliData() || {}).preview_min || 10}분 안) — 값을 바꾸면 다시 미리 보기`;
   });
 }
 // o = cliBox 와 같음 + opts: {칸: [[값, 이름]]}
@@ -5571,13 +5594,54 @@ function cliGate(name, o) {
       <span class="small muted" id="cli-${esc(id)}-__hint"></span></div>
     ${cliStageResult(id)}</div>`;
 }
-function cliStageResult(id) {
+// ── 3단계 (12/06): 장부 바로잡기 = [미리 보기] → 업로드 암호 다시 입력 + [적용] (노트북이 암호로 열어 같은 값일 때만) ──
+function cliLedger(name, o) {
+  o = o || {};
+  if (!cliOn()) return "";
+  const c = cliData(), id = o.id || name;
+  if (!c) return `<div class="cli small muted">노트북 기능: 노트북 연결을 기다리는 중</div>`;
+  const spec = (c.allow || {})[name];
+  if (!spec || spec.kind !== "ledger") return "";
+  const fixed = JSON.stringify(o.fixed || {});
+  return `<div class="cli cli-gate" data-cli-box="${esc(id)}"><div class="small"><b>${esc(o.title || spec.label)}</b> <span class="chip">장부 · 업로드 암호</span></div>
+    ${cliBox(name, Object.assign({}, o, spec.nopreview ? { noButton: true } : { label: "미리 보기" }))}
+    <div class="cli-row"><label class="cli-f"><span class="small muted">업로드 암호 * (다시 입력)</span><input type="password" id="cli-${esc(id)}-__pass" autocomplete="off"></label>
+      <button type="button" class="btn danger" data-cli-apply="${esc(name)}" data-cli-id="${esc(id)}" data-cli-fixed="${esc(fixed)}" ${spec.nopreview ? "" : "disabled"}>적용</button>
+      <span class="small muted" id="cli-${esc(id)}-__hint">${spec.nopreview ? "미리 보기가 없는 기능입니다 (가투 장부만 다시 계산)" : ""}</span></div>
+    ${cliStageResult(id, "ledger")}</div>`;
+}
+function cliStratLedger(g) {        // 내 전략 각 줄: 장부 바로잡기
+  const f = { sid: g.id }, id = (n) => `lg-${g.id}-${n}`, B = [];
+  B.push(cliLedger("ledger-cash", { id: id("cash"), fixed: f, hide: g.kind === "vr" ? [] : ["carry"] }));
+  B.push(cliLedger("ledger-avg", { id: id("avg"), fixed: f }));
+  if (g.kind === "vr") {
+    B.push(cliLedger("vr-principal", { id: id("prin"), fixed: f }));
+    B.push(cliLedger("vr-exclude", { id: id("exc"), fixed: f }));
+    B.push(cliLedger("vr-inflow", { id: id("inf"), fixed: f }));
+    if (g.account === "c") B.push(cliLedger("profit-transfer", { id: id("pt"), fixed: { to: "S05" } }));
+  }
+  if (g.kind === "sheet") B.push(cliBox("calc-sheet", { id: id("calc") }));
+  return B.join("");
+}
+function cliLedgerHomeCard() {      // 자산: 메리츠 잔고로 장부 맞추기 · 기준점 되돌리기
+  return cliCard("장부 바로잡기 (노트북)", cliLedger("sync-ledger") + cliLedger("anchor-restore"),
+    "[미리 보기] 로 바뀔 내용을 먼저 보고, 맞으면 업로드 암호를 다시 넣고 [적용]. 10분이 지나거나 값을 바꾸면 다시 미리 보기.");
+}
+function cliTradesCard() {          // 매매 표 위: 직접 주문 체결 기록
+  return cliCard("직접 주문 체결 기록 (노트북)", cliLedger("fill"), "API 없는 계좌·주간거래처럼 메리츠 앱에서 직접 넣은 주문의 체결을 장부에 넣습니다.");
+}
+function cliMockCard() {            // 가투 현황: 지금 모의 실행 · 출발점을 사진에
+  return cliCard("가투 장부 (노트북)", cliLedger("shadow") + cliLedger("gatu-reset-from-photo"),
+    "가투(모의) 장부만 바뀝니다 — 실제 장부·주문은 그대로.");
+}
+function cliStageResult(id, o2) {
   const c = cliData() || {}, req = S.cliReq[id + ":s"];
   if (!req) return "";
   const act = (c.active || []).find((j) => j.req_id === req);
-  if (act) return `<div class="cli-res small">⏳ 1차 기록 중</div>`;
+  const ledger = o2 === "ledger";
+  if (act) return `<div class="cli-res small">⏳ ${ledger ? "적용 중" : "1차 기록 중"}</div>`;
   const r = (c.results || []).find((x) => x.req_id === req);
-  if (r) return `<div class="cli-res">${cliOut(r)}${r.ok ? ` <button type="button" class="btn" data-tab="consensus">수정 확인에서 2차 확인 →</button>` : ""}</div>`;
+  if (r) return `<div class="cli-res">${cliOut(r)}${r.ok && !ledger ? ` <button type="button" class="btn" data-tab="consensus">수정 확인에서 2차 확인 →</button>` : ""}</div>`;
   const cmd = (S.cmds || []).find((x) => ((x.payload || {}).cli || {}).req_id === req);
   if (cmd && cmd.status === "failed") return `<div class="cli-res small bad">⚠️ ${esc(cmd.result || "거절")}</div>`;
   return `<div class="cli-res small muted">노트북 응답 기다리는 중 — 마지막 연결 ${esc(ago(S.snap.taken_at))}</div>`;
@@ -5601,10 +5665,10 @@ function cliStratTools(g) {
   } else if (g.kind === "dynamic") {
     B.push(cliGate("dyn-restart", { id: id("dr"), fixed: f }));
   }
-  const inner = B.join("");
-  if (!inner) return "";
-  const k = "cliopen-" + g.id;
-  return `<details class="cli-tools" ${S.cliVals[k] ? "open" : ""} data-cli-open="${esc(k)}"><summary class="small"><b>값 바꾸기 — 노트북 명령</b> <span class="chip">PC·관리자</span> <span class="muted">미리 보기 → 사유 + 1차 기록 → 수정 확인에서 2차 확인</span></summary>${inner}</details>`;
+  const inner = B.join(""), led = cliStratLedger(g);
+  const k = "cliopen-" + g.id, k2 = "cliledg-" + g.id;
+  return (inner ? `<details class="cli-tools" ${S.cliVals[k] ? "open" : ""} data-cli-open="${esc(k)}"><summary class="small"><b>값 바꾸기 — 노트북 명령</b> <span class="chip">PC·관리자</span> <span class="muted">미리 보기 → 사유 + 1차 기록 → 수정 확인에서 2차 확인</span></summary>${inner}</details>` : "")
+    + (led ? `<details class="cli-tools" ${S.cliVals[k2] ? "open" : ""} data-cli-open="${esc(k2)}"><summary class="small"><b>장부 바로잡기 — 노트북 명령</b> <span class="chip">PC·관리자</span> <span class="muted">미리 보기 → 업로드 암호 + 적용</span></summary>${led}</details>` : "");
 }
 // 자리: auto 화면 위 — LIVE 소액 한도
 function cliRampCard() {
@@ -5635,7 +5699,8 @@ function cliHomeCard() {           // 자산: 메리츠 예약주문 목록 · �
 }
 function cliStatsCard() {          // 통계: 실제 vs 모의·가투 체결 비교
   return cliCard("실제 vs 모의·가투 체결 비교", cliBox("live-vs-gatu") + cliBox("compare-real") + cliBox("daily-report"),
-    "날짜를 비우면 직전 거래일. 조회만 합니다.");
+    "날짜를 비우면 직전 거래일. 조회만 합니다.")
+    + cliCard("실현손익 다시 계산 (노트북)", cliLedger("realized-rebuild"), "메리츠 원가(매도 직전 매입평균가)로 실현손익을 다시 셉니다 — 미리 보기 → 업로드 암호 + 적용.");   // 3단계
 }
 function cliAutoCard() {           // auto: 준비도 · 주문 감시 한 번
   return cliCard("auto 준비·점검", cliBox("live-readiness") + cliBox("v4-readiness") + cliBox("watch-orders", { id: "auto-watch", hide: ["raw", "date"] }));
