@@ -750,7 +750,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-06e";
+const APP_VERSION = "2026-12-06f";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -1006,7 +1006,7 @@ function currentView() {
     case "home": v = viewHome(S.snap, true); break;
     case "stats": v = need((s) => layout() === "phone" ? phoneStatsSection(s, S.snap.detail || {}) : viewStats(s) + cliStatsCard()); break;
     case "perf": v = need((s) => viewPerf(s, S.snap.detail || {})); break;      // 작업 ㊹-A: 폰 기록 → 수익률
-    case "confirm": v = viewOrders() + cmdList("order"); break;          // 작업 ⑮: 주문 메뉴는 주문만 (사진 초안은 기록 → 사진 올리기)
+    case "confirm": v = viewOrders() + cliManualCard() + cmdList("order"); break;          // 작업 ⑮: 주문 메뉴는 주문만 (사진 초안은 기록 → 사진 올리기)
     case "auto": v = cliRampCard() + viewAuto() + cliAutoCard(); break;
     case "mockstat": v = cliCard("PH02 이번 주 국면·배수", cliBox("ph02-status", { label: "원인 보기" })) + cliMockCard() + need(viewMock); break;
     case "mocktrades": S.tradeKind = "mock"; v = need(viewTrades); break;
@@ -1014,8 +1014,8 @@ function currentView() {
       + uploadCard() + `<div class="small muted">텔레그램으로 보내도 됩니다 — 사진 밑 [무한매수][VR][프라이버시] 버튼으로 종류를 고릅니다 (설명에 soxl·tqqq·vr 을 적으면 바로). 판독 결과는 기록 → 주문표 달력의 '사진 판독 기록'.</div>` + cmdList("photo"); break;
     case "mystrat": v = need(myStrategies); break;
     case "research": S.addMock = true; v = need(addStrategy); break;
-    case "backtest": v = need((s) => viewBacktest(s, S.snap.detail || {})); break;
-    case "addstrat": S.addMock = false; v = need(addStrategy) + cliCalcCard(); break;
+    case "backtest": v = need((s) => viewBacktest(s, S.snap.detail || {})) + cliPromoteCard(); break;
+    case "addstrat": S.addMock = false; v = need(addStrategy) + cliCalcCard() + cliRegCard(); break;
     case "consensus": v = viewConsensus() + cliPending(); break;   // ADR 0083: 노트북·웹 1차 기록 → 2차 확인·취소
     case "privacy": v = cliCard("프라이버시 규칙 (노트북)", cliBox("privacy-report") + cliBox("privacy-ingest")) + need(privacyCard) + privacyLog(); break;   // 올리기는 기록 → 사진 올리기 (작업 ⑪)
     case "calendar": v = viewCalendar(); break;
@@ -1024,7 +1024,7 @@ function currentView() {
     case "constitution": v = need(viewConstitution); break;
     case "principles": v = need(viewPrinciples) + cliCard("원칙 알림 지금 계산", cliBox("principles-alerts", { label: "지금 계산" }), "매일 07:10 자기 점검 때 하는 계산을 지금 한 번 (조회만).") + cliPrincipleSet(); break;        // 57-2 원칙 엔진 (ADR 0070) · ADR 0083 버튼
     case "sessions": v = viewSessions(s); break;              // 노트북 연결 전에도 (브라우저 계산)
-    case "board": v = cliBoardCard() + viewBoard(); break;
+    case "board": v = cliBriefCard() + cliBoardCard() + viewBoard(); break;
 
     case "accounts": v = need(accountsView) + cliCard("메리츠 API 연결 확인", cliBox("check-api", { label: "연결 확인" }), "조회만 — 키는 노트북 .env 에만 있습니다."); break;
     case "telegram": v = need(telegramCard) + cliCard("텔레그램 시험", cliBox("telegram-test", { label: "시험 메시지 보내기" })); break;
@@ -2696,7 +2696,7 @@ function viewStrategy(s, d, sid, inner) {
       rev ? ["리버스 끝 가격", money(plan.exit_price), `종가가 평단 × ${1 - Number(plan.target_pct) / 100} 위면 일반모드로`] : ["목표가", money(plan.target_price), `평단 × ${1 + Number(plan.target_pct) / 100}`],
       ["직전 종가", money(plan.close), `종가날짜 ${esc(plan.sheet_date)}`]];
     out += `<section class="kpis">${facts.map(([l, v, sub]) => `<div class="card kpi"><span class="small muted">${l}</span><b class="num">${v}</b><span class="muted" style="font-size:12px">${sub}</span></div>`).join("")}</section>`;
-    if (isPh01(g)) out += `<div class="card"><div class="row between"><h2>낙폭 단계</h2><span class="small muted">보기만 · 바꾸려면 노트북 ph01-bands (사유 1차 → confirm-change 2차, ADR 0078·0060)</span></div>
+    if (isPh01(g)) out += `<div class="card"><div class="row between"><h2>낙폭 단계</h2><span class="small muted">보기만 · 바꾸려면 노트북 ph01-bands (사유 1차 → confirm-change 2차, ADR 0078·0060)${cliGotoBtn(g.id)}</span></div>
       <table class="small"><thead><tr><th>구간 (전날 종가 대비 하락)</th><th>누적 B</th></tr></thead><tbody>${phRowsOf(g.bands).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table>
       ${g.bands && g.bands.length ? (inner ? "" : `<div class="small" style="margin-top:6px">기준 <span class="num">${money((s.closes || {})[g.symbol] || plan.close)}</span> (직전 종가)</div>${bandRows(g, (s.closes || {})[g.symbol] || plan.close)}`) : `<div class="small muted">설정 없음 — 낙폭 매수 안 함 (V4.0 줄만)</div>`}</div>`;
     out += `<div class="card"><div class="row between"><h2>회차 진행</h2><span class="small muted">T ${plan.T} / ${Number(plan.splits)} · 절반 넘으면 후반전, ${Number(plan.splits) - 1} 넘으면 소진(리버스모드)</span></div>${tBar(Number(plan.T), Number(plan.splits))}</div>`;
@@ -2733,7 +2733,7 @@ function vrConfCard(g, s) {
   rows.push(["자동 전환 (예수금 기준)", c.auto && c.auto.on ? `켜짐 — 메리츠 달러 예수금 ≥ $${money(c.auto.threshold)} 이면 적립식, 아니면 거치식` : "꺼짐"]);
   if (Number(c.inflow_wait) > 0) rows.push(["들어온 돈 (다음 경계에 적립)", "$" + money(c.inflow_wait)]);
   if (ps && ps.on) rows.push([`수익 ${Number(ps.pct)}% → ${esc(ps.to)}`, (ps.rows || []).map((r) => `${esc(r.account)} 옮길 돈 $${money(r.due)}`).join(" · ")]);
-  return `<div class="card"><div class="row between"><h2>VR 설정</h2><span class="small muted">보기만 · 바꾸기는 노트북 명령(사유 1차 → confirm-change 2차)으로, 다음 주기 시작에 (ADR 0078·0061)</span></div>
+  return `<div class="card"><div class="row between"><h2>VR 설정</h2><span class="small muted">보기만 · 바꾸기는 노트북 명령(사유 1차 → confirm-change 2차)으로, 다음 주기 시작에 (ADR 0078·0061)${cliGotoBtn(g.id)}</span></div>
     <table class="small"><tbody>${rows.map(([a, b]) => `<tr><td class="muted">${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 const VR_TARGET_OPTS = [[260, "260주차 (5년)"], [520, "520주차 (10년)"], [780, "780주차 (15년)"], [1040, "1040주차 (20년)"]];
@@ -5481,7 +5481,7 @@ function cliOut(r) {
 function cliResult(name, id) {
   const c = cliData() || {}, req = S.cliReq[id];
   const sp = (c.allow || {})[name] || {};
-  if (!req && (sp.kind === "gate" || sp.kind === "ledger")) return "";   // 값 바꾸기·장부는 이 자리에서 누른 것만 (다른 전략 줄 결과를 보이지 않게)
+  if (!req && (sp.kind === "gate" || sp.kind === "ledger" || sp.kind === "register")) return "";   // 값 바꾸기·장부는 이 자리에서 누른 것만 (다른 전략 줄 결과를 보이지 않게)
   const act = (c.active || []).find((j) => req ? j.req_id === req : j.name === name);
   if (act) return `<div class="cli-res small">${act.status === "running" ? `⏳ 노트북에서 실행 중 (${esc(cliHm(act.started))} 시작)` : "⏳ 노트북 대기 줄에 있음"}</div>`;
   const r = (c.results || []).find((x) => req ? x.req_id === req : x.name === name);
@@ -5526,7 +5526,7 @@ function bindCli() {
   });
   document.querySelectorAll("[data-cli-stage]").forEach((b) => b.onclick = () => {        // 2단계: 사유 + 1차 기록
     const name = b.dataset.cliStage, id = b.dataset.cliId, c = cliData(), spec = c && (c.allow || {})[name];
-    if (!spec || !cliGateReady(name, id, b.dataset.cliFixed)) { cliGateRefresh(); return; }
+    if (!spec || !cliOwOk(b) || !cliGateReady(name, id, b.dataset.cliFixed)) { cliGateRefresh(); return; }
     const args = cliArgs(spec, id, b.dataset.cliFixed), rEl = document.getElementById(`cli-${id}-__reason`);
     const reason = rEl ? rEl.value.trim() : "";
     if (!reason) { S.msg = { bad: true, text: "사유를 적어 주세요 — 1차 기록에 남습니다 (ADR 0078)" }; render(); return; }
@@ -5539,7 +5539,7 @@ function bindCli() {
   });
   document.querySelectorAll("[data-cli-apply]").forEach((b) => b.onclick = async () => {   // 3단계: 업로드 암호로 잠가 [적용]
     const name = b.dataset.cliApply, id = b.dataset.cliId, c = cliData(), spec = c && (c.allow || {})[name];
-    if (!spec || !cliGateReady(name, id, b.dataset.cliFixed)) { cliGateRefresh(); return; }
+    if (!spec || !cliOwOk(b) || !cliGateReady(name, id, b.dataset.cliFixed)) { cliGateRefresh(); return; }
     const args = cliArgs(spec, id, b.dataset.cliFixed), pEl = document.getElementById(`cli-${id}-__pass`), pass = pEl ? pEl.value : "";
     const miss = spec.args.filter((a) => a.req && !(a.key in args));
     if (miss.length) { S.msg = { bad: true, text: `칸을 채워 주세요: ${miss.map((a) => a.label).join(", ")}` }; render(); return; }
@@ -5554,6 +5554,19 @@ function bindCli() {
     S.cliReq[id + ":s"] = req;
     S.cliPrev[id] = null;                                   // 한 번 적용하면 다시 미리 보기부터
     send("set_strategy", { cli: { name, args: Object.assign({}, args, { apply: true }), req_id: req, sealed: btoa(bin) } });
+  });
+  document.querySelectorAll("[data-cli-dl]").forEach((b) => b.onclick = () => {      // 4단계: 브리핑 CSV 웹에서 바로 저장
+    const r = ((cliData() || {}).results || []).find((x) => x.req_id === b.dataset.cliDl);
+    if (!r || !r.ok) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + r.output], { type: "text/csv;charset=utf-8" }));
+    a.download = `briefs_${(r.args || {}).frm || ""}_${(r.args || {}).to || ""}.csv`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  document.querySelectorAll("[data-cli-goto]").forEach((b) => b.onclick = () => {    // 4단계: '보기만' 자리 [바꾸기] → 내 전략 그 줄 '값 바꾸기'
+    const sid = b.dataset.cliGoto;
+    S.cliVals["cliopen-" + sid] = true; S.tab = "mystrat"; S.detail = null; render();
+    setTimeout(() => { const el = document.querySelector(`[data-cli-open="cliopen-${CSS.escape(sid)}"]`); if (el) el.scrollIntoView({ block: "start" }); }, 50);
   });
   document.querySelectorAll("[data-cli-open]").forEach((d) => d.ontoggle = () => { S.cliVals[d.dataset.cliOpen] = d.open; });
   cliGateRefresh();
@@ -5570,9 +5583,15 @@ function cliGateReady(name, id, fixedJson) {       // 같은 값으로 성공한
   if (!(age >= -60000 && age <= (c.preview_min || 10) * 60000)) return false;
   return cliKey(cliArgs(spec, id, fixedJson)) === pv.key;
 }
+function cliOwOk(b) {               // 4단계 등록: [적용]=새 등록(덮어쓰기 끔) · [1차 기록]=덮어쓰기(켬)
+  if (b.dataset.cliOw == null) return true;
+  const el = document.getElementById(`cli-${b.dataset.cliId}-overwrite`);
+  return !!(el && el.checked) === (b.dataset.cliOw === "1");
+}
 function cliGateRefresh() {
   document.querySelectorAll("[data-cli-stage],[data-cli-apply]").forEach((b) => {
     const ledger = !!b.dataset.cliApply, name = b.dataset.cliStage || b.dataset.cliApply;
+    if (!cliOwOk(b)) { b.disabled = true; return; }
     const ok = cliGateReady(name, b.dataset.cliId, b.dataset.cliFixed);
     b.disabled = !ok;
     const hint = document.getElementById(`cli-${b.dataset.cliId}-__hint`);
@@ -5635,6 +5654,57 @@ function cliTradesCard() {          // 매매 표 위: 직접 주문 체결 기�
 function cliMockCard() {            // 가투 현황: 지금 모의 실행 · 출발점을 사진에
   return cliCard("가투 장부 (노트북)", cliLedger("shadow") + cliLedger("gatu-reset-from-photo"),
     "가투(모의) 장부만 바뀝니다 — 실제 장부·주문은 그대로.");
+}
+// ── 4단계 (12/06): 전략 등록 (새 등록 = 업로드 암호 + 적용 · 덮어쓰기 = 사유 + 1차 기록) ──
+function cliRegister(name, o) {
+  o = o || {};
+  if (!cliOn()) return "";
+  const c = cliData(), id = o.id || name;
+  if (!c) return "";
+  const spec = (c.allow || {})[name];
+  if (!spec || spec.kind !== "register") return "";
+  const fixed = JSON.stringify(o.fixed || {}), k = "cliregopen-" + id;
+  return `<details class="cli-tools" ${S.cliVals[k] ? "open" : ""} data-cli-open="${esc(k)}"><summary class="small"><b>${esc(spec.label)}</b> <span class="chip">새 등록 · 업로드 암호 / 덮어쓰기 · 이중 확인</span></summary>
+    <div class="cli cli-gate" data-cli-box="${esc(id)}">${cliBox(name, Object.assign({}, o, { label: "미리 보기" }))}
+    <div class="cli-row"><span class="small"><b>새 등록</b></span><label class="cli-f"><span class="small muted">업로드 암호 * (다시 입력)</span><input type="password" id="cli-${esc(id)}-__pass" autocomplete="off"></label>
+      <button type="button" class="btn danger" data-cli-apply="${esc(name)}" data-cli-id="${esc(id)}" data-cli-fixed="${esc(fixed)}" data-cli-ow="0" disabled>적용</button></div>
+    <div class="cli-row"><span class="small"><b>덮어쓰기</b></span><label class="cli-f cli-reason"><span class="small muted">사유 * ('덮어쓰기' 체크 + 미리 보기 뒤)</span><input type="text" id="cli-${esc(id)}-__reason" data-cli-f maxlength="300" value="${esc(S.cliVals[`cli-${id}-__reason`] || "")}"></label>
+      <button type="button" class="btn primary" data-cli-stage="${esc(name)}" data-cli-id="${esc(id)}" data-cli-fixed="${esc(fixed)}" data-cli-ow="1" disabled>1차 기록</button>
+      <span class="small muted" id="cli-${esc(id)}-__hint"></span></div>
+    ${cliStageResult(id)}</div></details>`;
+}
+function cliRegCard() {             // 전략 추가: 진행 중인 전략 이어받기 (결정 ③)
+  return cliCard("진행 중인 전략 이어받기 (노트북)", cliRegister("mumae-setup") + cliRegister("register") + cliRegister("register-v4") + cliRegister("register-vr"),
+    "[미리 보기] 로 등록될 내용을 먼저 봅니다. 새 전략은 업로드 암호 + [적용], 이미 있는 전략 덮어쓰기는 '덮어쓰기' 체크 → 사유 + [1차 기록] → 전략 › 수정 확인 [2차 확인].");
+}
+function cliManualCard() {          // 주문 › manual: 주문표 계산 쪽
+  return cliCard("주문표 계산 (노트북)", cliGate("sheet-mode", { id: "man-sm", title: "주문표 계산 모드 — 전략 하나 또는 모두" }) + cliBox("calc-sheet", { id: "man-calc" }),
+    "계산 모드 바꾸기는 이중 확인. '다음 주문표 지금 계산'은 미리 보기만 (저장은 봇이 매일 07:10).");
+}
+function cliBriefCard() {           // 알림 위: 브리핑 CSV
+  if (!cliOn()) return "";
+  const c = cliData() || {}, req = S.cliReq["brief-csv"];
+  const r = req && (c.results || []).find((x) => x.req_id === req);
+  const dl = r && r.ok && !String(r.output || "").startsWith("(지난") ? `<button type="button" class="btn primary" data-cli-dl="${esc(r.req_id)}">CSV 내려받기</button> <span class="small muted">${esc(r.summary || "")}</span>` : "";
+  return cliCard("브리핑 CSV (노트북)", cliBox("brief-export", { id: "brief-csv", label: "CSV 만들기" }) + dl,
+    "노트북 브리핑 저장본으로 표를 만들어 이 기기에 바로 저장합니다 (최대 1년, 만든 뒤 10분 안에 내려받기).");
+}
+function cliPromoteCard() {         // 백테스트: 가투로 승격 + 확인 대기 목록
+  if (!cliOn()) return "";
+  const c = cliData();
+  if (!c) return "";
+  const bt = (c.backtests || []).map((n) => [n, n]);
+  const rows = (c.promotions || []).map((p) => `<div class="cli-pend"><div><b>${esc(p.sid)}</b> ${esc(p.desc || "")}
+      <div class="small muted">근거 ${esc(p.backtest || "")} · 사유: ${esc(p.reason || "")} · 1차 ${esc(cliHm(p.at))}</div>${cliResult("confirm-promote", "cp-" + p.sid)}</div>
+    <div class="row">${cliBox("confirm-promote", { id: "cp-" + p.sid, label: "2차 확인 — 가투 등록", primary: true, fixed: { sid: p.sid }, noResult: true,
+      confirm: `가투 승격 2차 확인: ${p.sid}\n\n${p.desc}\n근거: ${p.backtest}\n사유: ${p.reason}\n\n[확인]을 누르면 가투 전용 전략으로 등록합니다 (auto 꺼짐).` })}
+      ${cliBox("cancel-promote", { id: "xp-" + p.sid, label: "취소", fixed: { sid: p.sid }, confirm: `${p.sid} 승격 신청을 취소할까요?` })}</div></div>`).join("");
+  return cliCard("가투로 승격 (노트북)", cliGate("promote-to-paper", { id: "bt-promote", opts: { from_backtest: bt } })
+    + `<h3>승격 확인 대기</h3>` + (rows || `<div class="small muted">확인 대기 중인 승격 신청이 없습니다.</div>`),
+    "백테스트 결과를 근거로 가투 전용 전략을 만듭니다 — [미리 보기] → 사유 + [1차 기록] → 아래 목록에서 [2차 확인] (ADR 0082).");
+}
+function cliGotoBtn(sid) {          // '보기만' 자리 → [바꾸기]
+  return cliOn() && cliData() ? ` <button type="button" class="btn" data-cli-goto="${esc(sid)}">바꾸기</button>` : "";
 }
 function cliStageResult(id, o2) {
   const c = cliData() || {}, req = S.cliReq[id + ":s"];
