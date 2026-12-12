@@ -554,6 +554,138 @@ body[data-layout="phone"] .st-cal-cell .dcnt { display: none }
 .cli-tools { margin-top: 6px; }
 .cli-tools > summary { cursor: pointer; padding: 4px 0; }
 .cli-pend { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
+/* ── 자산 목표 (ADR 0085) — 색은 항목마다 고정: 핵심 파랑 · 위성 주황 · 기본 청록 · 목표 노랑 · 도전 자홍 (모든 그래프 같게) ── */
+:root { --g-core: #257de0; --g-sat: #f47230; --g-base: #00b894; --g-target: #f2a600; --g-stretch: #ee7fac; --g-band: rgba(37, 125, 224, 0.10); --g-p1: #0f4a96; --g-p2: #2370cd; --g-p3: #519ced; --g-p4: #84b9f3; --g-s1: #f47230; --g-s2: #b8460f; --g-s3: #f89a5e; --g-s4: #7a2e08; --g-cash: #9a9a9a; --g-warn: #fbb315; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g-core: #338ced; --g-sat: #e76624; --g-base: #00a888; --g-target: #d28e05; --g-stretch: #e24d8b; --g-band: rgba(51, 140, 237, 0.16); --g-p1: #1757ac; --g-p2: #338ced; --g-p3: #6aabf1; --g-p4: #b6d5f8; --g-s1: #e76624; --g-s2: #f79a62; --g-s3: #b8460f; --g-s4: #fbc39c; --g-cash: #6e6e6e; --g-warn: #fbb315; } }
+:root[data-theme="dark"] { --g-core: #338ced; --g-sat: #e76624; --g-base: #00a888; --g-target: #d28e05; --g-stretch: #e24d8b; --g-band: rgba(51, 140, 237, 0.16); --g-p1: #1757ac; --g-p2: #338ced; --g-p3: #6aabf1; --g-p4: #b6d5f8; --g-s1: #e76624; --g-s2: #f79a62; --g-s3: #b8460f; --g-s4: #fbc39c; --g-cash: #6e6e6e; --g-warn: #fbb315; }
+.goal-page { display: flex; flex-direction: column; gap: 14px; }
+.goal-page > *, .goal-setup > * { min-width: 0; }
+.goal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.goal-total { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; }
+.goal-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.goal-badge { display: inline-block; padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); background: var(--glass-strong); }
+.goal-badge.ahead { color: var(--buy); } .goal-badge.behind { color: var(--sell); } .goal-badge.muted { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.goal-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.goal-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--glass-strong); display: flex; flex-direction: column; gap: 4px; }
+.goal-card[data-goalkey="base"] { border-top: 3px solid var(--g-base); } .goal-card[data-goalkey="target"] { border-top: 3px solid var(--g-target); } .goal-card[data-goalkey="stretch"] { border-top: 3px solid var(--g-stretch); }
+.goal-amt { font-size: 22px; font-weight: 700; }
+.goal-st { font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.goal-st.done, .goal-st.on { color: var(--ok); } .goal-st.warn { color: var(--warn); } .goal-st.muted { color: var(--muted); }
+.goal-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 4px 0 2px; }
+.goal-bar i { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--ink); opacity: .7; }
+.goal-cp-wrap { overflow-x: auto; margin-top: 4px; }
+.goal-cp { border-collapse: collapse; width: 100%; font-size: 13px; }
+.goal-cp caption { text-align: left; padding-bottom: 4px; }
+.goal-cp th, .goal-cp td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.goal-cp th[scope=row] { text-align: left; color: var(--muted); font-weight: 600; }
+body[data-layout="phone"] .goal-cp th[scope=row] { position: sticky; left: 0; background: var(--bg); }
+.goal-warn { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--warn); }
+.goal-graph-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.goal-graph-head h2 { margin: 0; }
+.goal-ctl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.goal-chart-box { position: relative; margin-top: 8px; }
+.goal-chart-box svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.goal-tip { position: absolute; z-index: 3; min-width: 190px; padding: 8px 10px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 12.5px; pointer-events: none; backdrop-filter: blur(8px); }
+.goal-tip > div { display: flex; justify-content: space-between; gap: 12px; }
+.goal-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 8px 0 0; font-size: 12.5px; color: var(--ink); }
+.goal-legend li { display: flex; align-items: center; gap: 6px; }
+body[data-layout="phone"] .goal-cards { grid-template-columns: 1fr; }
+body[data-layout="phone"] .goal-total { font-size: 26px; }
+body[data-layout="phone"] .goal-badges { align-items: flex-start; }
+body[data-layout="phone"] .goal-ctl { justify-content: flex-start; }
+body[data-layout="phone"] .goal-ctl .seg { flex-wrap: wrap; max-width: 100%; }
+body[data-layout="phone"] .goal-ctl .seg button { padding: 5px 8px; font-size: 12.5px; min-height: 34px; }
+.goal-cp-cap { margin-top: 12px; }
+/* 3단계: C 배분 원 그래프·적립 제안 · D 설정·돈의 이동 · E 연금저축 입력 */
+.goal-page .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.goal-donuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
+.goal-dpanel { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.goal-dpanel h3 { margin: 0; font-size: 15px; }
+.goal-dbox { position: relative; width: 100%; max-width: 230px; margin: 0 auto; }
+.goal-donut { width: 100%; height: auto; display: block; }
+.goal-slice { cursor: pointer; outline: none; }
+.goal-slice.on, .goal-slice:focus-visible { stroke: var(--ink); stroke-width: 3; }
+.goal-dtip { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -100%); z-index: 3; min-width: 170px; padding: 7px 10px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 12.5px; pointer-events: none; }
+.goal-dtip > div { display: flex; justify-content: space-between; gap: 10px; }
+.goal-dnote { text-align: center; }
+.goal-alloc { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.goal-alloc th, .goal-alloc td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.goal-alloc thead th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.goal-alloc th[scope=row], .goal-alloc thead th:first-child { text-align: left; font-weight: 600; }
+.goal-alloc tbody th, .goal-alloc tfoot th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.goal-alloc th .small { font-weight: 400; color: var(--muted); }
+.goal-alloc th .goal-warn-t { color: var(--warn); font-weight: 700; }
+.goal-alloc tfoot th, .goal-alloc tfoot td { font-weight: 700; border-bottom: 0; }
+.goal-alloc tbody tr[data-grow] { cursor: pointer; }
+.goal-alloc tbody tr.on { background: var(--soft); }
+.goal-alloc td.num { white-space: nowrap; }
+.goal-sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.goal-sw.hatch { background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(255, 255, 255, .75) 3px 5px) !important; }
+.goal-warn-t { color: var(--warn); font-weight: 700; }
+.goal-dots { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.goal-dots button { width: 28px; height: 28px; border: 0; background: transparent; padding: 0; cursor: pointer; position: relative; }
+.goal-dots button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--line); }
+.goal-dots button.on::after { background: var(--ink); }
+body[data-layout="phone"] .goal-alloc-card, body[data-layout="phone"] .goal-det { overflow-x: clip; }
+body[data-layout="phone"] .goal-alloc th, body[data-layout="phone"] .goal-alloc td { padding: 4px 3px; }
+body[data-layout="phone"] .goal-alloc { font-size: 12px; }
+body[data-layout="phone"] .goal-donuts { display: flex; gap: 0; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+body[data-layout="phone"] .goal-donuts::-webkit-scrollbar { display: none; }
+body[data-layout="phone"] .goal-dpanel { flex: 0 0 100%; scroll-snap-align: start; padding: 0 2px; box-sizing: border-box; }
+.goal-buy { margin: 6px 0 4px; max-width: 760px; }
+.goal-alloc tfoot th { border-bottom: 0; }
+.goal-tax { margin-top: 12px; }
+.goal-tax .goal-bar i { background: var(--g-core); opacity: 1; }
+.goal-move { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warn); font-size: 13.5px; }
+.goal-move ol { margin: 6px 0 0; padding-left: 20px; }
+.goal-setup { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+body[data-layout="phone"] .goal-setup { grid-template-columns: 1fr; }
+.goal-det > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.goal-det > summary::-webkit-details-marker { display: none; }
+.goal-det > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+.goal-det[open] > summary::before { transform: rotate(90deg); }
+.goal-det > summary h2 { margin: 0; }
+.goal-det h3 { margin: 12px 0 6px; font-size: 14px; }
+.goal-fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; margin: 6px 0; }
+.goal-f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); min-width: 0; }
+.goal-f.wide { grid-column: 1 / -1; margin: 8px 0; }
+.goal-f input, .goal-f select { width: 100%; box-sizing: border-box; min-height: 38px; }
+.goal-in { display: flex; align-items: center; gap: 6px; }
+.goal-in i { font-style: normal; white-space: nowrap; color: var(--muted); }
+.goal-in input:disabled { opacity: .6; }
+.goal-chk { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.goal-lock { margin: 2px 0 4px; }
+.goal-pend { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warn); font-size: 13px; }
+.goal-pend ul { margin: 6px 0; padding-left: 18px; }
+.goal-flows .goal-ftable { margin-top: 8px; }
+.goal-ftable th, .goal-ftable td { text-align: left !important; white-space: nowrap; }
+.goal-ftable td.num, .goal-ftable th.num { text-align: right !important; }
+.goal-ftable td.small { white-space: normal; min-width: 120px; }
+.goal-chk { display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center; gap: 8px; align-self: end; min-height: 38px; text-align: left; }
+.goal-chk input { width: 18px !important; height: 18px; min-height: 0 !important; margin: 0; flex: 0 0 auto; }
+body[data-layout="phone"] .goal-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+body[data-layout="phone"] .goal-fform .goal-fgrid, body[data-layout="phone"] .goal-pen .goal-fgrid { grid-template-columns: 1fr; }
+body[data-layout="phone"] .goal-ptable th[scope=row] { min-width: 112px; }
+.goal-pdrafts { border: 1px solid var(--warn); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.goal-pdrafts h3 { margin: 0; font-size: 15px; }
+.goal-pdraft { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.goal-pdraft:first-of-type { border-top: 0; padding-top: 0; }
+.goal-pdraft .row { flex-wrap: wrap; gap: 6px; }
+.goal-mirae .grow { flex: 1 1 200px; min-width: 0; }
+.goal-pen #up-card { margin: 12px 0 8px; box-shadow: none; border: 1px solid var(--line); }
+.goal-mirae { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--muted); margin-top: 6px; }
+.goal-alerts { list-style: none; padding: 0 !important; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.goal-alerts li { border-top: 1px solid var(--line); padding-top: 6px; list-style: none; margin: 0; }
+.goal-alerts summary { cursor: pointer; font-size: 13.5px; margin-top: 4px; }
+.goal-alert-pre { white-space: pre-wrap; word-break: break-word; font: 12.5px/1.55 var(--sans); margin: 6px 0 0; color: var(--ink); }
+.goal-agenda { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.goal-csv { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+.goal-csv select { width: auto !important; min-height: 34px; }
+body[data-layout="phone"] .goal-ptable input { min-width: 0; padding-left: 6px; padding-right: 6px; }
+body[data-layout="phone"] .goal-ptable td:nth-child(2) input { width: 58px; }
+.goal-fact { white-space: nowrap; }
+.goal-fform { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.goal-ptable input { width: 100%; min-width: 80px; box-sizing: border-box; min-height: 36px; text-align: right; }
 </style>
 </head>
 <body>
@@ -701,15 +833,18 @@ async function lockBytes(data, name, pass) {
 const UP_KINDS = [["sheet", "무한매수 주문표", "가투 주문표와 비교 — 같으면 알림만, 다르면 원인과 함께 이 화면 위 '확인할 사진'에 올라옵니다"],
   ["vr", "VR 주문표", "'다음 V 계산'·'매수·매도 계획' 사진 — V·Pool·최소·최대·사다리를 가투 VR 주기와 비교합니다 (실제 VR 과는 비교 안 함, 값은 바꾸지 않음)"],
   ["privacy", "프라이버시", "관리자 노트북이 판독해 규칙 학습·다음 거래일 예상 (가투 → 프라이버시에서 보기)"]];
+// 연금저축 잔고 (ADR 0085 5단계): 자산 목표 화면에서만 (관리자 본인) — 기록 → 사진 올리기 탭에는 없음
+const UP_PENSION = [["pension", "연금저축 잔고", "미래에셋 잔고 화면 (종목 이름·수량·평가금액·예수금이 보이게) — 노트북이 읽고 사진은 바로 지웁니다. 아래 '사진 판독 확인'에서 [저장]해야 기록됩니다. 계좌번호는 가려도 됩니다"]];
 function uploadCard(purpose) {
-  if (purpose) S.upPurpose = purpose;
-  if (!UP_KINDS.some(([k]) => k === S.upPurpose)) S.upPurpose = "sheet";
+  const kinds = purpose === "pension" ? UP_PENSION : UP_KINDS;
+  S.upPurpose = purpose || S.upPurpose;
+  if (!kinds.some(([k]) => k === S.upPurpose)) S.upPurpose = kinds[0][0];
   let saved = ""; try { saved = localStorage.getItem("upPass:" + owner()) || ""; } catch (e) {}
-  const kd = UP_KINDS.find(([k]) => k === S.upPurpose);
+  const kd = kinds.find(([k]) => k === S.upPurpose);
   return `<details class="card" ${S.upOpen ? "open" : ""} id="up-card"><summary class="row between"><h2 style="display:inline">📷 ${esc(kd[1])} 사진 올리기</h2>
       <span class="small muted">텔레그램 대신 여기서 — 잠가서 보내고 노트북이 받는 즉시 클라우드에서 지움</span></summary>
-    <div class="seg" role="tablist" aria-label="사진 종류" style="margin:8px 0">${UP_KINDS.map(([k, t]) =>
-      `<button type="button" role="tab" data-uppurpose="${k}" class="${S.upPurpose === k ? "on" : ""}" aria-selected="${S.upPurpose === k}">${esc(t)}</button>`).join("")}</div>
+    ${kinds.length > 1 ? `<div class="seg" role="tablist" aria-label="사진 종류" style="margin:8px 0">${kinds.map(([k, t]) =>
+      `<button type="button" role="tab" data-uppurpose="${k}" class="${S.upPurpose === k ? "on" : ""}" aria-selected="${S.upPurpose === k}">${esc(t)}</button>`).join("")}</div>` : ""}
     <div class="small muted">${esc(kd[2])}</div>
     <form id="f-up" style="display:flex;flex-direction:column;gap:10px">
       <label>사진 (여러 장 가능)<input type="file" id="up-files" accept="image/jpeg,image/png,image/webp" multiple required></label>
@@ -724,7 +859,7 @@ function uploadCard(purpose) {
 async function uploadPhotos(files, pass, remember) {
   try { if (remember) localStorage.setItem("upPass:" + owner(), pass); else localStorage.removeItem("upPass:" + owner()); } catch (e) {}
   S.busy = true; S.upBad = false; S.upOpen = true;
-  const purpose = ["privacy", "vr"].includes(S.upPurpose) ? S.upPurpose : "sheet";
+  const purpose = ["privacy", "vr", "pension"].includes(S.upPurpose) ? S.upPurpose : "sheet";
   let ok = 0;
   for (const [i, f] of [...files].entries()) {
     if (f.size > 14 * 1024 * 1024) { S.upNote = `${f.name}: 14MB 가 넘어 건너뜀`; continue; }
@@ -740,7 +875,8 @@ async function uploadPhotos(files, pass, remember) {
   }
   S.busy = false;
   if (!S.upBad) S.clearForm = ["up-files"];
-  if (!S.upBad) S.upNote = `${ok}장 보냄 — 노트북이 20초 안에 받아 ${purpose === "privacy" ? "연구 폴더에 저장" : "판독"}합니다 (결과는 텔레그램·기록 → 주문표 달력). 아래 '최근 보낸 명령'에서 결과 확인.`;
+  if (!S.upBad) S.upNote = purpose === "pension" ? `${ok}장 보냄 — 노트북이 1분 안에 읽고 사진을 지웁니다. 판독 숫자는 텔레그램과 이 화면 '사진 판독 확인'에 나옵니다 ([저장]해야 기록).`
+    : `${ok}장 보냄 — 노트북이 20초 안에 받아 ${purpose === "privacy" ? "연구 폴더에 저장" : "판독"}합니다 (결과는 텔레그램·기록 → 주문표 달력). 아래 '최근 보낸 명령'에서 결과 확인.`;
   await refresh(); setTimeout(refresh, 25000);
 }
 async function loadFamily() {
@@ -750,7 +886,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-06f";
+const APP_VERSION = "2026-12-10j";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -965,7 +1101,7 @@ function layout() {
 }
 // 메뉴 (PC 상단 내비게이션에는 '통계' 탭 추가, 모바일 하단 탭 바는 기존 6개 그대로 유지):
 const GROUPS = [
-  ["home", "자산", [["home", "자산"]]],
+  ["home", "자산", [["home", "자산"], ["goal", "자산 목표"]]],   // 자산 목표: ADR 0085 (관리자 본인만)
   ["stats", "통계", [["stats", "통계"]]],
   ["order", "주문", [["confirm", "manual"], ["auto", "auto"]]],
   ["strategy", "전략", [["constitution", "투자헌법"], ["principles", "원칙"], ["mystrat", "내 전략"], ["consensus", "수정 확인"], ["addstrat", "전략 추가"], ["sessions", "장·주문 방법"]]],   // 장·주문 방법: 11/09 작업 ⑬
@@ -981,7 +1117,7 @@ const LEGACY_TAB = { settings: "accounts", more: "accounts", orders: "confirm", 
 const PH_TABS = [["home", "현황"], ["order", "주문"], ["strategy", "전략"], ["record", "기록"]];
 const PH_RECORD = [["perf", "수익률"], ["trades", "매매"], ["calendar", "달력"], ["stats", "통계"]];
 function pagesOf(g) {
-  const p = g[2].filter(([k]) => (k !== "admin" || S.admin) && (k !== "system" || (S.admin && layout() !== "phone")));
+  const p = g[2].filter(([k]) => (k !== "admin" || S.admin) && (k !== "system" || (S.admin && layout() !== "phone")) && (k !== "goal" || goalVisible()));
   if (g[0] === "record" && layout() === "phone") return [...PH_RECORD, ...p.filter(([k]) => !PH_RECORD.some(([x]) => x === k))];
   return p;
 }
@@ -1004,6 +1140,7 @@ function currentView() {
   let v;
   switch (S.tab) {
     case "home": v = viewHome(S.snap, true); break;
+    case "goal": v = viewGoal(); break;                          // ADR 0085 자산 목표 (관리자 본인)
     case "stats": v = need((s) => layout() === "phone" ? phoneStatsSection(s, S.snap.detail || {}) : viewStats(s) + cliStatsCard()); break;
     case "perf": v = need((s) => viewPerf(s, S.snap.detail || {})); break;      // 작업 ㊹-A: 폰 기록 → 수익률
     case "confirm": v = viewOrders() + cliManualCard() + cmdList("order"); break;          // 작업 ⑮: 주문 메뉴는 주문만 (사진 초안은 기록 → 사진 올리기)
@@ -5247,6 +5384,7 @@ function bind() {
   bindClosure();                                                   // 작업 67: PC 관리자 임시 휴장 입력
   bindConstitution();                                              // ADR 0040 보충: 1월 헌법 수정 (관리자 + 이중 확인)
   bindCli();                                                       // ADR 0083: 노트북 기능 웹 버튼 (PC·관리자)
+  bindGoal();                                                      // ADR 0085: 자산 목표 그래프 조작·마우스 올리기
   document.querySelectorAll("[data-stacc]").forEach((b) => b.onclick = () => { S.statsAcc = b.dataset.stacc; S.statsCalDay = null; render(); });
   document.querySelectorAll("[data-stperiod]").forEach((b) => b.onclick = () => { S.statsPeriod = b.dataset.stperiod; render(); });
   document.querySelectorAll("[data-stseries]").forEach((b) => b.onclick = () => { S.statsSeriesMode = b.dataset.stseries; render(); });
@@ -5812,6 +5950,656 @@ function viewSystem() {            // 설정 › 시스템 점검 (새 화면 1�
     + cliCard("원본 진단", cliBox("holdings-raw-check") + cliBox("quote-raw-check") + cliBox("watch-orders", { id: "sys-watch-raw", label: "주문 감시 원본", fixed: { raw: true } }) + cliBox("check-api", { id: "sys-check-api" }))
     + cliCard("기기·프로필", cliBox("host") + cliBox("profile") + cliBox("telegram-test", { id: "sys-tg" }), "보기만 — 기기 넘기기·프로필 추가는 노트북에서만.")
     + cliCard("웹에서 누른 노트북 기능 기록 (최근)", log ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>때</th><th>기능</th><th>누가</th><th>결과</th></tr></thead><tbody>${log}</tbody></table></div>` : `<div class="small muted">아직 없습니다.</div>`);
+}
+// ── 자산 › 자산 목표 (ADR 0085, 12/10 사용자) — A 배너·3단 카드·5년 점검표 · B 계획 vs 실제 그래프 · C 배분 원 그래프·적립 제안 · D 설정·돈의 이동 · E 연금저축 입력 · 알림(4단계) ──
+// 숫자는 모두 노트북이 계산해 detail.goal 로 보냄 (goal_snapshot.web_part) — 화면은 그리기만. 주문 없음.
+// 관리자(계좌 주인) 본인 화면에서만 보인다 (pagesOf 거르기 + 노트북이 관리자 엔진만 싣고 Supabase view_snapshot 이 남에게는 goal 을 뺌).
+const GOAL_RANGES = [["all", "전체 35년"], ["y0_5", "0~5년"], ["y5_15", "5~15년"], ["y15_35", "15~35년"], ["y1", "최근 1년"]];
+const GOAL_VIEWS = [["total", "전체"], ["core", "핵심만"], ["sat", "위성만"]];
+const GOAL_LABEL = { base: "기본", target: "목표", stretch: "도전" };
+function goalData() { return S.snap && S.snap.detail && S.snap.detail.goal; }
+function goalVisible() { return !!S.admin && !S.viewing; }
+// 원 → '24.68억' · '4,849만' (억은 소수 둘째 자리, 만은 반올림)
+function goalMan(v, unit = true) {
+  if (v === null || v === undefined || !isFinite(Number(v))) return "—";
+  const n = Number(v), a = Math.abs(n), sign = n < 0 ? "−" : "";
+  if (a >= 1e8) return sign + (a / 1e8).toLocaleString("ko-KR", { minimumFractionDigits: a % 1e8 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + "억" + (unit ? " 원" : "");
+  return sign + Math.round(a / 1e4).toLocaleString("ko-KR") + "만" + (unit ? " 원" : "");
+}
+const goalWon = (v) => Math.round(Number(v) || 0).toLocaleString("ko-KR");
+// 표 금액: PC 는 원 단위, 폰은 좁아서 만·억 (마우스·누르기 풍선에는 원 단위)
+const goalAmt = (v) => layout() === "phone" ? `<span title="${goalWon(v)}원">${goalMan(v, false)}</span>` : goalWon(v);
+const goalAmtHead = () => layout() === "phone" ? "금액" : "금액(원)";
+const goalPct = (v, d = 2) => v === null || v === undefined ? "—" : Number(v).toFixed(d) + "%";
+// 시작일에서 몇 개월 (노트북 goal_calc.months_between 과 같은 셈)
+function goalMonths(start, day) {
+  const [sy, sm, sd] = String(start).split("-").map(Number), [y, m, d] = String(day).slice(0, 10).split("-").map(Number);
+  return (y - sy) * 12 + (m - sm) + (d - sd) / 30.4375;
+}
+function goalMonthDate(start, t) {
+  const [sy, sm, sd] = String(start).split("-").map(Number);
+  const k = sm - 1 + Math.round(t), y = sy + Math.floor(k / 12), m = ((k % 12) + 12) % 12 + 1;
+  const last = new Date(y, m, 0).getDate();
+  return `${y}-${String(m).padStart(2, "0")}-${String(Math.min(sd, last)).padStart(2, "0")}`;
+}
+
+// ── A. 배너 ──
+function goalBanner(g) {
+  const s = g.settings, has = g.total > 0;
+  const badge = !has ? `<span class="goal-badge muted">기록 없음</span>`
+    : g.gap === null ? `<span class="goal-badge muted" title="네 계좌(연금저축·S01·S04·S05)가 모두 기록되면 계획 대비를 셉니다">계획 대비: ${esc(g.missing.join("·"))} 기록 기다림</span>`
+    : `<span class="goal-badge ${g.gap >= 0 ? "ahead" : "behind"}">${g.gap >= 0 ? "▲ +" + goalMan(g.gap) + " 앞섬" : "▼ " + goalMan(g.gap) + " 뒤처짐"} <span class="small">(${g.gap_pct >= 0 ? "+" : ""}${goalPct(g.gap_pct)})</span></span>`;
+  const wd = (g.withdraw_marks || []).length ? `<span class="goal-badge muted" title="${esc(g.withdraw_marks.map((f) => f.date + " " + goalWon(f.amount_krw) + "원").join(", "))}">대출 상환 출금 반영 ${g.withdraw_marks.length}건</span>` : "";
+  const st = { "달성": ["done", "✓"], "순항": ["on", "→"], "주의": ["warn", "!"], "일부 기록": ["muted", "…"], "기록 없음": ["muted", "…"] };
+  const cards = g.cards.map((c) => {
+    const [cls, ic] = st[c.status] || ["muted", "…"];
+    return `<div class="goal-card" data-goalkey="${esc(c.key)}">
+      <div class="row between"><b>${esc(c.label)}</b><span class="goal-st ${cls}"><span aria-hidden="true">${ic}</span> ${esc(c.status)}</span></div>
+      <div class="goal-amt num">${goalMan(c.goal, false)}</div>
+      <div class="small muted">${esc(String(c.year))}년 12월 · 시작 때 필요 연복리 ${c.path_rate === null ? "—" : goalPct(c.path_rate * 100)}</div>
+      <div class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, c.pct).toFixed(1)}" aria-label="${esc(c.label)} 달성률"><i style="width:${Math.min(100, Math.max(0, c.pct)).toFixed(2)}%"></i></div>
+      <div class="row between small"><span>달성률 <b class="num">${goalPct(c.pct)}</b></span><span>지금부터 필요 연복리 <b class="num">${c.required === null || c.required === undefined ? "—" : goalPct(c.required * 100)}</b></span></div></div>`;
+  }).join("");
+  const cps = g.checkpoints || [];
+  const table = `<div class="small muted goal-cp-cap" id="goal-cp-cap">5년 점검 — 핵심(연금저축 + SPYM) 기준 금액 · 실제 (연 ${goalPct(s.rate.core * 100, 0)}, 월 ${goalWon(s.monthly_krw)}원)</div>
+    <div class="goal-cp-wrap"><table class="goal-cp" aria-describedby="goal-cp-cap">
+    <thead><tr><th scope="col"></th>${cps.map((c) => `<th scope="col">${esc(String(c.year))}</th>`).join("")}</tr></thead>
+    <tbody><tr><th scope="row">기준</th>${cps.map((c) => `<td class="num">${goalMan(c.plan, false)}</td>`).join("")}</tr>
+    <tr><th scope="row">실제</th>${cps.map((c) => `<td class="num">${c.actual === null || c.actual === undefined ? `<span class="muted">—</span>` : goalMan(c.actual, false)}</td>`).join("")}</tr></tbody></table></div>`;
+  const warns = (g.warnings || []).length ? `<ul class="goal-warn">${g.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : "";
+  return `<section class="card goal-banner" aria-label="자산 목표 요약">
+    <div class="goal-head">
+      <div><div class="small muted">현재 총자산 · 연금저축 + 메리츠 S01·S04·S05 · ${esc(g.today)}</div>
+        <div class="goal-total num">${has ? goalWon(g.total) + "원" : "—"}</div>
+        <div class="small muted">${has ? `핵심 <b class="num" style="color:var(--g-core)">●</b> ${goalPct(g.core_pct, 1)} · 위성 <b class="num" style="color:var(--g-sat)">●</b> ${goalPct(g.sat_pct, 1)}${g.unknown ? ` · role 미정 ${goalMan(g.unknown)}` : ""} · 기준 경로 ${goalMan(g.plan_today)}` : "메리츠는 06:15 뒤 자동, 연금저축은 잔고를 넣으면 보입니다"}</div></div>
+      <div class="goal-badges">${badge}${wd}</div></div>
+    <div class="goal-cards">${cards}</div>${table}${warns}</section>`;
+}
+
+// ── B. 계획 vs 실제 그래프 ──
+function goalRange(g, key) {
+  const M = g.months, now = Math.max(0, g.m_now);
+  switch (key) {
+    case "y0_5": return [0, 60];
+    case "y5_15": return [60, 180];
+    case "y15_35": return [180, M];
+    case "y1": return now < 12 ? [0, 12] : [Math.floor(now) - 12, Math.ceil(now)];
+    default: return [0, M];
+  }
+}
+function goalSeries(g, view) {
+  const P = g.paths, out = [];      // [키, 이름, 색 변수, 값 배열(월), 모양]
+  if (view === "total") {
+    for (const k of ["stretch", "target", "base"]) if ((P.goals || {})[k]) out.push([k, `${GOAL_LABEL[k]} ${goalMan(g.settings.goals[k], false)} 경로`, `var(--g-${k})`, P.goals[k], "goal"]);
+    out.push(["plan", `기준 경로 (핵심 연 ${goalPct(g.settings.rate.core * 100, 0)})`, "var(--ink)", P.plan, "plan", P.plan_low]);
+    out.push(["prin", "누적 원금", "var(--muted)", P.principal, "prin"]);
+  } else if (view === "core") {
+    out.push(["plan", `핵심 기준 (연 ${goalPct(g.settings.rate.core * 100, 0)})`, "var(--ink)", P.core_base, "plan", P.core_low]);
+  } else {
+    out.push(["plan", "위성 기준 (시작 값 · 출금 뺌)", "var(--ink)", P.sat_base, "plan"]);
+  }
+  return out;
+}
+function goalActual(g, view) {
+  const k = view === "core" ? "core" : view === "sat" ? "sat" : "total";
+  return (g.series || []).map((r) => ({ date: r.date, m: goalMonths(g.settings.start, r.date), v: Number(r[k]), missing: r.missing || [] }))
+    .filter((p) => isFinite(p.v) && p.v > 0);
+}
+// 로그 눈금: 1·2·5 × 10^k (원)
+function goalTicks(lo, hi, log) {   // eslint-disable-line no-param-reassign
+  if (log) {
+    const out = [];
+    for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const f of [1, 2, 5]) { const v = f * 10 ** e; if (v >= lo && v <= hi) out.push(v); }
+    if (out.length >= 3) return out;
+    log = false;                                    // 좁은 구간(최근 1년 등): 1·2·5 눈금이 모자라면 고른 간격 눈금 (자리는 로그 그대로)
+  }
+  const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((f) => f * p).find((s) => s >= raw) || raw;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) out.push(v);
+  return out;
+}
+function goalAxisLab(v) {
+  if (v >= 1e8) { const x = v / 1e8; return (x >= 10 ? Math.round(x) : Number(x.toFixed(x < 1 ? 2 : 1))).toLocaleString("ko-KR") + "억"; }
+  if (v >= 1e4) return Math.round(v / 1e4).toLocaleString("ko-KR") + "만";
+  return Math.round(v).toLocaleString("ko-KR");
+}
+function goalChart(g) {
+  const view = S.goalView || "total", log = (S.goalScale || "log") === "log", [m0, m1] = goalRange(g, S.goalRange || "all");
+  const series = goalSeries(g, view), act = goalActual(g, view).filter((p) => p.m >= m0 - 1e-9 && p.m <= m1 + 1e-9);
+  const narrow = window.innerWidth < 700;
+  // 폰: 그림 폭 = 실제 칸 폭 (글자가 줄어들지 않게) · 목표 선 이름은 그래프 안 오른쪽 끝 위에
+  const box = document.querySelector(".goal-chart-box"), boxW = box ? Math.round(box.getBoundingClientRect().width) : 0;
+  const W = narrow ? Math.max(280, boxW || Math.round(window.innerWidth - 66)) : Math.max(720, Math.min(1600, boxW || Math.round(window.innerWidth - (layout() === "pc" ? 330 : 60))));
+  const H = narrow ? 280 : 360, L = narrow ? 46 : 60, R = narrow ? 10 : view === "total" ? 92 : 16, T = 14, B = 30;
+  const ts = []; for (let t = Math.max(0, Math.floor(m0)); t <= Math.min(g.months, Math.ceil(m1)); t++) ts.push(t);
+  const vals = [];
+  for (const [, , , arr, , band] of series) for (const t of ts) { if (arr && arr[t] > 0) vals.push(arr[t]); if (band && band[t] > 0) vals.push(band[t]); }
+  for (const p of act) vals.push(p.v);
+  if (!vals.length) return { svg: `<div class="empty">그릴 값이 없습니다</div>`, meta: null };
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (log) { lo = lo / 1.25; hi = hi * 1.15; } else { const pad = (hi - lo) * 0.08 || hi * 0.05; lo = Math.max(0, lo - pad); hi = hi + pad; }
+  const fy = (v) => log ? Math.log10(Math.max(v, 1)) : v, ylo = fy(lo), yhi = fy(hi);
+  const X = (m) => L + (m - m0) / ((m1 - m0) || 1) * (W - L - R), Y = (v) => T + (yhi - fy(v)) / ((yhi - ylo) || 1) * (H - T - B);
+  const clipY = (v) => v > 0 && v >= lo * 0.999 && v <= hi * 1.001;
+  const path = (arr) => { let d = "", pen = false; for (const t of ts) { const v = arr[t];
+      if (!(v > 0) || !clipY(v)) { pen = false; continue; } d += (pen ? "L" : "M") + X(t).toFixed(1) + "," + Y(v).toFixed(1); pen = true; } return d; };
+  // 눈금
+  const yt = goalTicks(lo, hi, log);
+  const grid = yt.map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" font-size="11.5" text-anchor="end" fill="var(--muted)">${goalAxisLab(v)}</text>`).join("");
+  const span = m1 - m0, sy = Number(String(g.settings.start).slice(0, 4)), smo = Number(String(g.settings.start).slice(5, 7));
+  const xt = [];
+  if (span <= 24) { const stepM = (W - L - R) / span * 3 >= 44 ? 3 : 6; for (let t = Math.ceil(m0); t <= m1; t++) if (t % stepM === 0) xt.push([t, goalMonthDate(g.settings.start, t).slice(2, 7).replace("-", "/")]); }
+  else { const pxYear = (W - L - R) / (span / 12), stepY = [1, 2, 5, 10].find((s) => s * pxYear >= 44) || 10; for (let t = Math.ceil(m0 / 12) * 12; t <= m1; t += 12 * stepY) xt.push([t, String(sy + t / 12)]); }
+  const xticks = xt.map(([t, l]) => { const x = X(t), an = x > W - R - 16 ? "end" : x < L + 16 ? "start" : "middle";      // 끝 눈금은 안쪽으로 (폰에서 잘리지 않게)
+    return `<text x="${x.toFixed(1)}" y="${H - 10}" font-size="11.5" text-anchor="${an}" fill="var(--muted)">${esc(l)}</text>`; }).join("");
+  // 5년 점검 지점 (세로 점선 + 기준 금액 ◆ — 전체·핵심 보기)
+  const cps = (g.checkpoints || []).filter((c) => c.years * 12 >= m0 && c.years * 12 <= m1);
+  const cpMarks = cps.map((c) => { const x = X(c.years * 12).toFixed(1);
+    const dia = view !== "sat" && clipY(c.plan) ? `<path d="M${x},${(Y(c.plan) - 5).toFixed(1)} l5,5 l-5,5 l-5,-5 Z" fill="var(--g-core)" stroke="var(--glass-strong)" stroke-width="1.5"><title>${c.year} 핵심 기준 ${goalMan(c.plan)}${c.actual ? " · 실제 " + goalMan(c.actual) : ""}</title></path>` : "";
+    return `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-opacity=".45" stroke-dasharray="2 4"/>${dia}`; }).join("");
+  // 출금(대출 상환) 날 ▲
+  const wds = (g.withdraw_marks || []).map((f) => [goalMonths(g.settings.start, f.date), f]).filter(([m]) => m >= m0 && m <= m1)
+    .map(([m, f]) => `<path d="M${(X(m) - 6).toFixed(1)},${H - B} L${(X(m) + 6).toFixed(1)},${H - B} L${X(m).toFixed(1)},${H - B - 9} Z" fill="var(--g-sat)"><title>${esc(f.date)} 대출 상환 출금 ${goalWon(f.amount_krw)}원 — 계획 경로에서도 같은 금액을 뺌</title></path>`).join("");
+  // 선
+  let band = "", lines = "", ends = [];
+  for (const [k, name, c, arr, kind, low] of series) {
+    if (low) {           // 기준 경로 띠 (아래쪽 = 보수 연 8%)
+      const up = ts.filter((t) => clipY(arr[t]) && clipY(low[t]));
+      if (up.length > 1) band += `<path d="M${up.map((t) => X(t).toFixed(1) + "," + Y(arr[t]).toFixed(1)).join("L")}L${up.slice().reverse().map((t) => X(t).toFixed(1) + "," + Y(low[t]).toFixed(1)).join("L")}Z" fill="var(--g-band)"/>`;
+    }
+    const d = path(arr);
+    if (!d) continue;
+    const dash = kind === "goal" ? "7 5" : kind === "plan" ? "5 4" : "2 4", sw = kind === "prin" ? 1.6 : kind === "plan" ? 1.8 : 2;
+    lines += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-dasharray="${dash}" stroke-linecap="round"${kind === "prin" ? ' stroke-opacity=".8"' : ""}/>`;
+    const tl = ts[ts.length - 1];
+    if (kind === "goal" && clipY(arr[tl])) ends.push([Y(arr[tl]), `${GOAL_LABEL[k]} ${goalMan(g.settings.goals[k], false)}`]);
+  }
+  // 목표 선 끝 이름 (겹치지 않게 13px 이상 띄움)
+  ends.sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < ends.length; i++) if (ends[i][0] - ends[i - 1][0] < 17) ends[i][0] = ends[i - 1][0] + 17;
+  const endLabs = ends.map(([y, t]) => narrow
+    ? `<text x="${W - R - 2}" y="${(y - 5).toFixed(1)}" font-size="11" text-anchor="end" fill="var(--ink)" paint-order="stroke" stroke="var(--glass-strong)" stroke-width="3">${esc(t)}</text>`
+    : `<text x="${W - R + 6}" y="${(y + 4).toFixed(1)}" font-size="11.5" fill="var(--ink)">${esc(t)}</text>`).join("");
+  // 실제 (굵은 실선) + 지금 위치 점
+  const actCol = view === "core" ? "var(--g-core)" : view === "sat" ? "var(--g-sat)" : "var(--accent)";
+  const ap = act.filter((p) => clipY(p.v));
+  const actLine = ap.length > 1 ? `<path d="M${ap.map((p) => X(p.m).toFixed(1) + "," + Y(p.v).toFixed(1)).join("L")}" fill="none" stroke="${actCol}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
+  const last = ap[ap.length - 1];
+  const nowDot = last ? `<circle cx="${X(last.m).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="6.5" fill="${actCol}" stroke="var(--glass-strong)" stroke-width="2.5"/>
+    <text x="${(X(last.m) + (X(last.m) > (L + W - R) / 2 ? -10 : 10)).toFixed(1)}" y="${(Y(last.v) - 11).toFixed(1)}" font-size="12.5" font-weight="700" text-anchor="${X(last.m) > (L + W - R) / 2 ? "end" : "start"}" fill="var(--ink)" paint-order="stroke" stroke="var(--glass-strong)" stroke-width="3">지금 ${goalMan(last.v, false)}</text>` : "";
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="chart goal-chart" id="goal-chart" role="img" aria-label="계획 대비 실제 자산 (${esc(GOAL_VIEWS.find(([k]) => k === view)[1])}, ${log ? "로그" : "선형"} 눈금)">
+    ${grid}<line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>${xticks}${band}${cpMarks}${lines}${actLine}${wds}${nowDot}${endLabs}
+    <line id="goal-xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>
+    <circle id="goal-xh-dot" r="5" fill="${actCol}" stroke="var(--glass-strong)" stroke-width="2" visibility="hidden"/>
+    <rect id="goal-hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>`;
+  return { svg, meta: { W, H, L, R, T, B, m0, m1, log, ylo, yhi, view, act, series } };
+}
+function goalLegend(g, view) {
+  const sw = (c, dash, w = 2.4) => `<svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linecap="round"/></svg>`;
+  const items = [[sw(view === "core" ? "var(--g-core)" : view === "sat" ? "var(--g-sat)" : "var(--accent)", "", 3.2), view === "core" ? "실제 핵심" : view === "sat" ? "실제 위성" : "실제 총자산"]];
+  for (const [, name, c, , kind] of goalSeries(g, view)) items.push([sw(c, kind === "goal" ? "7 5" : kind === "plan" ? "5 4" : "2 4"), name + (kind === "plan" && view !== "sat" ? ` · 띠 아래 연 ${goalPct(g.settings.rate.low * 100, 0)}` : "")]);
+  if (view !== "sat") items.push([`<svg width="14" height="12" aria-hidden="true"><path d="M7,1 l5,5 l-5,5 l-5,-5 Z" fill="var(--g-core)"/></svg>`, "5년 점검 기준 (핵심)"]);
+  if ((g.withdraw_marks || []).length) items.push([`<svg width="14" height="12" aria-hidden="true"><path d="M1,11 L13,11 L7,2 Z" fill="var(--g-sat)"/></svg>`, "대출 상환 출금 (계획에서도 뺌)"]);
+  return `<ul class="goal-legend">${items.map(([s, n]) => `<li>${s}<span>${esc(n)}</span></li>`).join("")}</ul>`;
+}
+function goalGraphCard(g) {
+  const { svg, meta } = goalChart(g);
+  S._goalMeta = meta;
+  const ctl = `<div class="goal-ctl">
+    ${segBtns("data-goalscale", S.goalScale || "log", [["lin", "선형"], ["log", "로그"]], "눈금")}
+    ${segBtns("data-goalrange", S.goalRange || "all", GOAL_RANGES, "구간")}
+    ${segBtns("data-goalview", S.goalView || "total", GOAL_VIEWS, "보기")}</div>`;
+  const one = (g.series || []).length === 1 ? `<div class="small muted">기록이 하루뿐입니다 — 점이 '지금 위치'이고, 날이 쌓이면 선으로 이어집니다.</div>` : "";
+  return `<section class="card goal-graph" aria-label="계획 대비 실제">
+    <div class="goal-graph-head"><h2>계획 vs 실제</h2>${ctl}</div>
+    <div class="goal-chart-box">${svg}<div class="goal-tip" id="goal-tip" role="status" aria-live="polite" hidden></div></div>
+    ${goalLegend(g, S.goalView || "total")}${one}</section>`;
+}
+// 마우스(폰은 누르기) → 날짜 · 기준 경로 · 실제(기록 있는 날만) · 누적 원금 · 괴리
+function bindGoal() {
+  bindGoalSetup();
+  document.querySelectorAll("[data-goalscale]").forEach((b) => b.onclick = () => { S.goalScale = b.dataset.goalscale; render(); });
+  document.querySelectorAll("[data-goalrange]").forEach((b) => b.onclick = () => { S.goalRange = b.dataset.goalrange; render(); });
+  document.querySelectorAll("[data-goalview]").forEach((b) => b.onclick = () => { S.goalView = b.dataset.goalview; render(); });
+  const svg = document.getElementById("goal-chart"), hit = document.getElementById("goal-hit"), tip = document.getElementById("goal-tip"), meta = S._goalMeta, g = goalData();
+  if (!svg || !hit || !tip || !meta || !g) return;
+  const xh = document.getElementById("goal-xh"), dot = document.getElementById("goal-xh-dot");
+  const plan = meta.series.find(([k]) => k === "plan"), prin = (g.paths || {}).principal;
+  const at = (arr, m) => { if (!arr) return null; const i = Math.max(0, Math.min(arr.length - 1, Math.floor(m))), j = Math.min(arr.length - 1, i + 1), f = m - i; return arr[i] + (arr[j] - arr[i]) * f; };
+  const show = (ev) => {
+    const r = svg.getBoundingClientRect(), sx = meta.W / r.width;
+    const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * sx;
+    let m = meta.m0 + (px - meta.L) / (meta.W - meta.L - meta.R) * (meta.m1 - meta.m0);
+    m = Math.max(meta.m0, Math.min(meta.m1, m));
+    const perPx = (meta.m1 - meta.m0) / (meta.W - meta.L - meta.R);
+    let near = null;
+    for (const p of meta.act) if (Math.abs(p.m - m) <= 10 * perPx && (!near || Math.abs(p.m - m) < Math.abs(near.m - m))) near = p;
+    if (near) m = near.m; else m = Math.round(m);
+    const day = near ? near.date : goalMonthDate(g.settings.start, m);
+    const pv = plan ? at(plan[3], m) : null, pr = meta.view === "total" ? at(prin, m) : null;
+    const x = meta.L + (m - meta.m0) / ((meta.m1 - meta.m0) || 1) * (meta.W - meta.L - meta.R);
+    xh.setAttribute("x1", x); xh.setAttribute("x2", x); xh.setAttribute("visibility", "visible");
+    if (near) { const fy = (v) => meta.log ? Math.log10(Math.max(v, 1)) : v;
+      dot.setAttribute("cx", x); dot.setAttribute("cy", meta.T + (meta.yhi - fy(near.v)) / ((meta.yhi - meta.ylo) || 1) * (meta.H - meta.T - meta.B)); dot.setAttribute("visibility", "visible"); }
+    else dot.setAttribute("visibility", "hidden");
+    const gap = near && pv ? near.v - pv : null;
+    tip.innerHTML = `<b>${esc(day)}</b>
+      <div><span>${esc(plan ? plan[1] : "기준")}</span><b class="num">${goalMan(pv)}</b></div>
+      ${near ? `<div><span>실제${near.missing.length && meta.view === "total" ? " (일부 계좌)" : ""}</span><b class="num">${goalMan(near.v)}</b></div>` : `<div class="muted"><span>실제</span><span>기록 없음</span></div>`}
+      ${pr !== null ? `<div><span>누적 원금</span><b class="num">${goalMan(pr)}</b></div>` : ""}
+      ${gap !== null ? `<div><span>괴리</span><b class="num ${pnlClass(gap)}">${gap >= 0 ? "+" : ""}${goalMan(gap)} (${gap >= 0 ? "+" : ""}${(gap / pv * 100).toFixed(2)}%)</b></div>` : ""}`;
+    tip.hidden = false;
+    const box = tip.parentElement.getBoundingClientRect(), xr = x / sx, w = tip.offsetWidth;
+    tip.style.left = Math.max(4, Math.min(box.width - w - 4, xr + (xr > box.width / 2 ? -w - 12 : 12))) + "px";
+    tip.style.top = "8px";
+  };
+  const hide = () => { tip.hidden = true; xh.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); };
+  hit.addEventListener("mousemove", show); hit.addEventListener("mouseleave", hide);
+  hit.addEventListener("touchstart", show, { passive: true }); hit.addEventListener("touchmove", show, { passive: true });
+  hit.addEventListener("click", show);
+}
+// ── C. 배분 현황 (원 그래프 3개: 바깥 고리 = 지금, 안쪽 고리 = 목표) ──
+// 색: 핵심 = 파랑(--g-core), 위성 = 주황(--g-sat) — B 그래프와 같은 색. 연금저축 4종목은 핵심 파랑 계열, 위성 안은 주황 계열.
+// 경고(위성 경고선·허용 폭 밖)는 --g-warn + 표에 ⚠ 글자 (색만으로 알리지 않음). 정리 예정은 빗금.
+function goalDonutSets(g) {
+  const s = g.settings, total = g.total || 0, sets = [];
+  const satWarn = total > 0 && g.sat_pct > s.split.sat_warn * 100 + 1e-9;
+  const d1 = [{ key: "core", name: "핵심", sub: "연금저축 전 종목 + 메리츠 SPYM", krw: g.core, now: g.core_pct, target: s.split.core * 100, color: "var(--g-core)" },
+    { key: "sat", name: "위성", sub: "메리츠 레버리지 종목 + 그 예수금", krw: g.sat, now: g.sat_pct, target: (1 - s.split.core) * 100, color: "var(--g-sat)",
+      warn: satWarn ? `⚠ 경고선 ${goalPct(s.split.sat_warn * 100, 0)} 넘음` : "" }];
+  if (g.unknown) d1.push({ key: "unk", name: "role 미정", krw: g.unknown, now: total ? g.unknown / total * 100 : 0, target: null, color: "var(--g-cash)" });
+  sets.push({ id: "split", title: "전체: 핵심 : 위성", total, slices: d1, targets: true,
+    note: `목표 ${goalPct(s.split.core * 100, 0)} : ${goalPct((1 - s.split.core) * 100, 0)} · 위성 경고선 ${goalPct(s.split.sat_warn * 100, 0)}` });
+  const pm = g.pension_mix || [], ptot = pm.reduce((a, r) => a + Number(r.krw || 0), 0);
+  let pi = 0;
+  sets.push({ id: "pen", title: "연금저축 4종목", total: ptot, targets: true, empty: pm.length ? "" : "연금저축 잔고 기록이 없습니다 — 아래 '연금저축 잔고 넣기'에서 넣어 주세요",
+    note: `목표 ${Object.entries(s.pension_mix).map(([k, v]) => `${k} ${goalPct(v * 100, 0)}`).join(" · ")} · 허용 ±${goalPct(s.band * 100, 0)}p`,
+    slices: pm.map((r) => ({ key: r.name, name: r.name, krw: r.krw, now: r.now, target: r.cash || r.unmapped ? null : r.target, diff: r.cash || r.unmapped ? null : r.diff,
+      color: r.cash ? "var(--g-cash)" : r.unmapped ? "var(--g-cash)" : `var(--g-p${Math.min(4, ++pi)})`,
+      warn: r.out ? `⚠ 허용 폭 밖 (${r.diff >= 0 ? "+" : ""}${Number(r.diff).toFixed(1)}%p)` : "", sub: r.unmapped ? "종목 표에 없음 (기타)" : "" })) });
+  const sat = g.satellite || [], stot = sat.reduce((a, r) => a + Number(r.krw || 0), 0);
+  let si = 0;
+  sets.push({ id: "sat", title: "위성 안", total: stot, targets: false, empty: stot > 0 ? "" : "위성 기록이 없습니다",
+    note: "목표 비중 없음 · 빗금 = 정리 예정 (규칙대로 마무리, 다시 시작하지 않음)",
+    slices: sat.filter((r) => r.krw > 0 || r.cash).map((r) => ({ key: r.key, name: r.name, krw: r.krw, now: r.now, target: null,
+      color: r.cash ? "var(--g-cash)" : `var(--g-s${Math.min(4, ++si)})`, closing: r.closing,
+      sub: r.closing ? (r.cash_krw ? `정리 예정 · 예수금 ${goalMan(r.cash_krw)} 포함` : "정리 예정") : r.cash ? "정리 예정이 아닌 위성 전략 예수금" : "" })) });
+  return sets;
+}
+// 고리 조각 (각도는 12시부터 시계 방향, 0~1)
+function goalArc(cx, cy, ro, ri, a0, a1) {
+  if (a1 - a0 >= 0.9999) return goalArc(cx, cy, ro, ri, a0, a0 + 0.5) + goalArc(cx, cy, ro, ri, a0 + 0.5, a1);
+  const P = (r, a) => [(cx + r * Math.sin(a * 2 * Math.PI)).toFixed(2), (cy - r * Math.cos(a * 2 * Math.PI)).toFixed(2)];
+  const big = a1 - a0 > 0.5 ? 1 : 0, [x0, y0] = P(ro, a0), [x1, y1] = P(ro, a1), [x2, y2] = P(ri, a1), [x3, y3] = P(ri, a0);
+  return `M${x0},${y0}A${ro},${ro} 0 ${big} 1 ${x1},${y1}L${x2},${y2}A${ri},${ri} 0 ${big} 0 ${x3},${y3}Z`;
+}
+function goalDonut(set) {
+  const C = 110, sel = S.goalSel || "";
+  if (!set.total || set.total <= 0) return `<svg viewBox="0 0 220 220" class="goal-donut" role="img" aria-label="${esc(set.title)} — 기록 없음"><circle cx="${C}" cy="${C}" r="88" fill="none" stroke="var(--line)" stroke-width="26"/><text x="${C}" y="${C + 5}" text-anchor="middle" font-size="14" fill="var(--muted)">기록 없음</text></svg>`;
+  let a = 0, outer = "", inner = "";
+  for (const sl of set.slices) {
+    const f = Math.max(0, Number(sl.krw) || 0) / set.total;
+    if (f <= 0) continue;
+    const d = goalArc(C, C, 101, 75, a, a + f), on = sel === set.id + ":" + sl.key;
+    const fill = sl.warn ? "var(--g-warn)" : sl.color;
+    outer += `<path d="${d}" fill="${fill}" stroke="var(--glass-strong)" stroke-width="2" class="goal-slice${on ? " on" : ""}" data-gslice="${esc(set.id + ":" + sl.key)}" tabindex="0" role="button" aria-label="${esc(sl.name)} ${goalPct(sl.now, 1)}"/>`
+      + (sl.closing ? `<path d="${d}" fill="url(#goal-hatch)" pointer-events="none"/>` : "");
+    a += f;
+  }
+  if (set.targets) {
+    let b = 0;
+    for (const sl of set.slices) {
+      const f = (Number(sl.target) || 0) / 100;
+      if (f <= 0) continue;
+      inner += `<path d="${goalArc(C, C, 66, 54, b, Math.min(1, b + f))}" fill="${sl.color}" fill-opacity=".55" stroke="var(--glass-strong)" stroke-width="2" pointer-events="none"/>`;
+      b += f;
+    }
+  }
+  const tot = goalMan(set.total, false);
+  return `<svg viewBox="0 0 220 220" class="goal-donut" role="img" aria-label="${esc(set.title)}: ${esc(set.slices.map((x) => x.name + " " + goalPct(x.now, 1)).join(", "))}">
+    <defs><pattern id="goal-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--glass-strong)" stroke-width="2.6"/></pattern></defs>
+    ${outer}${inner}
+    <text x="${C}" y="${C - 4}" text-anchor="middle" font-size="${tot.length > 7 ? 17 : 19}" font-weight="700" fill="var(--ink)">${esc(tot)}</text>
+    <text x="${C}" y="${C + 15}" text-anchor="middle" font-size="11.5" fill="var(--muted)">${set.targets ? "바깥 지금 · 안쪽 목표" : "합계"}</text></svg>`;
+}
+function goalDonutTable(set) {
+  const sel = S.goalSel || "";
+  const rows = set.slices.map((sl) => {
+    const diff = sl.diff !== undefined && sl.diff !== null ? sl.diff : sl.target === null || sl.target === undefined ? null : sl.now - sl.target;
+    const sw = `<i class="goal-sw${sl.closing ? " hatch" : ""}" style="background:${sl.warn ? "var(--g-warn)" : sl.color}" aria-hidden="true"></i>`;
+    return `<tr data-grow="${esc(set.id + ":" + sl.key)}" class="${sel === set.id + ":" + sl.key ? "on" : ""}">
+      <th scope="row">${sw}${esc(sl.name)}${sl.sub ? `<div class="small muted">${esc(sl.sub)}</div>` : ""}${sl.warn ? `<div class="small goal-warn-t">${esc(sl.warn)}</div>` : ""}</th>
+      <td class="num">${goalAmt(sl.krw)}</td><td class="num">${goalPct(sl.now, 1)}</td>
+      <td class="num">${sl.target === null || sl.target === undefined ? `<span class="muted">—</span>` : goalPct(sl.target, 0)}</td>
+      <td class="num">${diff === null ? `<span class="muted">—</span>` : (diff >= 0 ? "+" : "") + diff.toFixed(1)}</td></tr>`;
+  }).join("");
+  const sumPct = set.slices.reduce((a, x) => a + Number(x.now || 0), 0);
+  return `<table class="goal-alloc"><caption class="sr-only">${esc(set.title)} 표</caption>
+    <thead><tr><th scope="col">항목</th><th scope="col">${goalAmtHead()}</th><th scope="col">지금</th><th scope="col">목표</th><th scope="col">차이<br>%p</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><th scope="row">합계</th><td class="num">${goalAmt(set.total)}</td><td class="num">${goalPct(set.total ? sumPct : 0, 1)}</td><td></td><td></td></tr></tfoot></table>`;
+}
+function goalAllocCard(g) {
+  const sets = goalDonutSets(g), phone = layout() === "phone", cur = Math.min(sets.length - 1, S.goalDonut || 0);
+  const panels = sets.map((set, i) => `<div class="goal-dpanel" data-dpanel="${i}" role="group" aria-label="${esc(set.title)}">
+      <h3>${esc(set.title)}</h3>
+      <div class="goal-dbox">${goalDonut(set)}<div class="goal-dtip" id="goal-dtip-${esc(set.id)}" role="status" aria-live="polite" hidden></div></div>
+      <div class="small muted goal-dnote">${esc(set.note)}</div>
+      ${set.empty ? `<div class="small muted">${esc(set.empty)}</div>` : goalDonutTable(set)}</div>`).join("");
+  const dots = phone ? `<div class="goal-dots" role="tablist" aria-label="원 그래프 넘기기">${sets.map((set, i) => `<button role="tab" data-gdot="${i}" class="${i === cur ? "on" : ""}" aria-selected="${i === cur}" aria-label="${esc(set.title)}"></button>`).join("")}</div>` : "";
+  return `<section class="card goal-alloc-card" aria-label="배분 현황">
+    <div class="row between"><h2>배분 현황</h2><span class="small muted">${phone ? "좌우로 넘겨 보기 · " : ""}조각을 누르면 표의 그 줄이 강조됩니다</span></div>
+    <div class="goal-donuts" id="goal-donuts">${panels}</div>${dots}</section>`;
+}
+// 이번 달 적립 제안 · 세액공제 진행 · 위성 옮기기 제안 (모두 보기만 — 주문하지 않음)
+function goalBuyCard(g) {
+  const s = g.settings, buys = g.monthly_buy || [], spent = buys.reduce((a, b) => a + Number(b.krw || 0), 0), phone = layout() === "phone";
+  const buyT = !buys.length ? `<div class="small muted">${(g.pension_mix || []).length ? "살 수 있는 종목이 없습니다 (단가가 월 적립금보다 큼)" : "연금저축 잔고를 넣으면 종목별 주수를 계산합니다"}</div>`
+    : `<table class="goal-alloc goal-buy"><thead><tr><th scope="col">종목</th><th scope="col">주수</th>${phone ? "" : `<th scope="col">1주 값(원)</th>`}<th scope="col">금액(원)</th></tr></thead>
+      <tbody>${buys.map((b) => `<tr><th scope="row">${esc(b.name)} <span class="small muted">${esc(b.category)}</span>${phone ? `<div class="small muted">1주 ${goalWon(b.price)}원</div>` : ""}</th><td class="num">${goalWon(b.qty)}주</td>${phone ? "" : `<td class="num">${goalWon(b.price)}</td>`}<td class="num">${goalWon(b.krw)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">합계</th><td></td>${phone ? "" : "<td></td>"}<td class="num">${goalWon(spent)}</td></tr></tfoot></table>
+      <div class="small muted">월 적립 ${goalWon(s.monthly_krw)}원 안에서 목표 비중보다 가장 모자란 종목부터 1주씩 · 남는 돈 ${goalWon(s.monthly_krw - spent)}원 · 매도는 제안하지 않습니다 · 값은 마지막 연금저축 기록 기준</div>`;
+  const paid = Number(g.paid_ytd || 0), tc = Number(g.tax_credit || s.tax_credit_krw), p = tc ? Math.min(100, paid / tc * 100) : 0;
+  const tax = `<div class="goal-tax"><div class="row between small"><span>세액공제 진행 (올해 연금저축 납입)</span><b class="num">${goalWon(paid)} / ${goalWon(tc)}원</b></div>
+    <div class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.toFixed(1)}" aria-label="세액공제 진행"><i style="width:${p.toFixed(2)}%"></i></div>
+    <div class="small muted">${paid >= tc ? "올해 세액공제 한도를 채웠습니다" : `남은 금액 ${goalWon(tc - paid)}원`} · '돈의 이동'에 적은 연금저축 납입(예정 건 제외)으로 셉니다</div></div>`;
+  const mv = g.move ? `<div class="goal-move"><b>⚠ 위성 ${goalPct(g.move.sat_pct, 1)} — 경고선을 넘었습니다.</b> 위성 목표를 넘는 <b class="num">${goalMan(g.move.amount)}</b>을 아래 순서로 옮기기를 제안합니다 (실행은 직접 — 이 화면은 주문하지 않음)
+    <ol>${g.move.steps.map((x) => `<li>${esc(x.label)}</li>`).join("")}</ol></div>` : "";
+  return `<section class="card goal-buy-card" aria-label="이번 달 적립 제안"><h2>이번 달 적립 제안</h2>${buyT}${tax}${mv}</section>`;
+}
+
+// ── D. 설정 (목표·비율·수익률 = 이중 확인 1차 기록) · 돈의 이동 (장부: 미리 보기 → 적용) ──
+const GOAL_FLOW_KINDS = [["deposit_monthly", "월 적립"], ["deposit_extra", "추가 입금"], ["withdraw_loan", "출금-대출 상환"], ["tax_refund", "세액공제 환급 재투자"]];
+const GOAL_ACCOUNTS = [["PEN", "연금저축"], ["S01", "S01"], ["S04", "S04"], ["S05", "S05"]];
+// [칸, 이름, 단위(won·eok·pct·date), 묶음]
+function goalFields(s) {
+  const f = [["start", "시작일", "date", "기본"], ["monthly_krw", "월 적립금", "won", "기본"], ["rate.core", "계획 수익률 (핵심)", "pct", "기본"], ["rate.low", "보수 수익률 (띠 아래)", "pct", "기본"],
+    ["goals.base", "기본 목표", "eok", "기본"], ["goals.target", "목표", "eok", "기본"], ["goals.stretch", "도전 목표", "eok", "기본"], ["inflation", "물가 가정 (연)", "pct", "기본"],
+    ["split.core", "핵심 목표 비중", "pct", "비율"], ["split.sat_warn", "위성 경고선", "pct", "비율"]];
+  for (const k of Object.keys(s.pension_mix)) f.push(["pension_mix." + k, `연금저축 ${k} 목표`, "pct", "비율"]);
+  f.push(["band", "연금저축 허용 폭 (±%p)", "pct", "비율"]);
+  return f;
+}
+function goalFieldVal(s, key) { return key.split(".").reduce((o, k) => (o || {})[k], s); }
+function goalFieldShow(v, unit) {
+  if (unit === "pct") return String(Number((Number(v) * 100).toFixed(4)));
+  if (unit === "eok") return String(Number((Number(v) / 1e8).toFixed(4)));
+  if (unit === "won") return String(Math.round(Number(v)));
+  return String(v);
+}
+const goalFid = (key) => "gs-" + key.replace(/[^A-Za-z0-9]/g, (c) => "_" + c.charCodeAt(0).toString(16));
+function goalSettingsCard(g) {
+  const s = g.settings, locked = !!s.split.locked_by_constitution;
+  const fields = goalFields(s), group = (name) => fields.filter((f) => f[3] === name).map(([k, label, unit]) => {
+    const dis = locked && k.startsWith("split.");
+    const u = { won: "원", eok: "억 원", pct: k === "band" ? "%p" : "%", date: "" }[unit];
+    return `<label class="goal-f"><span>${esc(label)}</span><span class="goal-in"><input id="${goalFid(k)}" data-gkey="${esc(k)}" data-gunit="${unit}" ${unit === "date" ? 'type="date"' : 'type="text" inputmode="decimal"'} value="${esc(goalFieldShow(goalFieldVal(s, k), unit))}"${dis ? " disabled" : ""}>${u ? `<i>${u}</i>` : ""}</span></label>`;
+  }).join("");
+  const lockNote = locked ? `<div class="small goal-lock">🔒 핵심:위성 비율은 헌법 4조 세부 조문입니다 — 1월 헌법 개정 절차로만 바꿉니다</div>`
+    : `<div class="small muted goal-lock">📜 2027년 1월 헌법 개정 뒤에는 핵심:위성 비율이 헌법 4조 세부 조문이 되어 여기서 잠깁니다 (그 전까지는 이중 확인으로 변경).</div>`;
+  const pend = (g.pending || []).map((p) => `<li><b>#${p.id}</b> ${esc(p.summary)}<div class="small muted">사유: ${esc(p.reason)} · 1차 ${esc(String(p.at).slice(5, 16).replace("T", " "))} (${esc(p.source)})</div></li>`).join("");
+  const pendBox = pend ? `<div class="goal-pend"><b>2차 확인을 기다리는 1차 기록</b><ul>${pend}</ul>
+    <div class="small">2차 확인: ${layout() === "phone" ? "PC 웹" : ""} '전략 › 수정 확인'에서 [2차 확인] 또는 노트북 <code>autotrader confirm-change 번호</code> — 24시간 안에 하지 않으면 끝납니다.
+    ${layout() !== "phone" ? `<button class="btn ghost small" data-tab="consensus">수정 확인으로 가기</button>` : ""}</div></div>` : "";
+  const vers = (s.versions || []).slice(-5).reverse().map((v) => `<li>${esc(String(v.at).slice(0, 16).replace("T", " "))} · ${esc(v.by || "")} · ${esc(Object.entries(v.change || {}).map(([k, [a, b]]) => `${k} ${a} → ${b}`).join(", "))}${v.reason ? ` · 사유: ${esc(v.reason)}` : ""}</li>`).join("");
+  return `<div class="goal-set">
+    <div class="small muted">목표 금액·비율·계획 수익률은 <b>이중 확인</b>으로 바꿉니다 (ADR 0078): 값을 고치고 사유를 적어 [1차 기록] → 아직 바뀌지 않음 → 2차 확인 뒤에 바뀝니다.</div>
+    <h3>기본</h3><div class="goal-fgrid">${group("기본")}</div>
+    <h3>비율</h3>${lockNote}<div class="goal-fgrid">${group("비율")}</div>
+    <label class="goal-f wide"><span>사유 (기록에 남습니다)</span><input id="gs-reason" type="text" placeholder="왜 바꾸는지"></label>
+    <div class="row"><button class="btn primary" id="gs-propose">1차 기록 (제안)</button><span class="small" id="gs-why" role="status" aria-live="polite"></span></div>
+    ${pendBox}${vers ? `<details class="small"><summary>바뀐 기록 (최근 5건)</summary><ul>${vers}</ul></details>` : ""}</div>`;
+}
+// 화면 값 → 바뀐 칸 { "rate.core": "9.5%", ... } (노트북이 다시 검사)
+function goalCollectChanges(g) {
+  const s = g.settings, out = {}, errs = [];
+  document.querySelectorAll("[data-gkey]").forEach((el) => {
+    if (el.disabled) return;
+    const k = el.dataset.gkey, unit = el.dataset.gunit, raw = String(el.value).trim().replace(/,/g, ""), cur = goalFieldVal(s, k);
+    if (raw === "") return;
+    if (unit === "date") { if (raw !== cur) out[k] = raw; return; }
+    const n = Number(raw);
+    if (!isFinite(n) || n < 0) { errs.push(`${k}: 숫자가 아닙니다`); return; }
+    if (unit === "pct") { if (Math.abs(n / 100 - Number(cur)) > 1e-9) out[k] = String(n) + "%"; }
+    else if (unit === "eok") { const v = Math.round(n * 1e8); if (v !== Number(cur)) out[k] = String(v); }
+    else { const v = Math.round(n); if (v !== Number(cur)) out[k] = String(v); }
+  });
+  const val = (k, unit) => { const el = document.querySelector(`[data-gkey="${k}"]`); const n = Number(String(el ? el.value : "").replace(/,/g, ""));
+    return el && el.value !== "" && isFinite(n) ? (unit === "eok" ? n * 1e8 : unit === "pct" ? n / 100 : n) : goalFieldVal(s, k); };
+  const mix = Object.keys(s.pension_mix).reduce((a, k) => a + val("pension_mix." + k, "pct"), 0);
+  if (Math.abs(mix - 1) > 0.001) errs.push(`연금저축 목표 비중 합이 100%가 아닙니다 (${(mix * 100).toFixed(1)}%)`);
+  if (!(val("goals.base", "eok") <= val("goals.target", "eok") && val("goals.target", "eok") <= val("goals.stretch", "eok"))) errs.push("목표 금액은 기본 ≤ 목표 ≤ 도전");
+  if (!(val("split.sat_warn", "pct") > 1 - val("split.core", "pct"))) errs.push("위성 경고선은 위성 목표(100 − 핵심)보다 커야 합니다");
+  return { changes: out, errs };
+}
+function goalFlowCard(g) {
+  const flows = (g.flows || []).filter((f) => !f.deleted).slice().reverse(), ed = S.goalFlowEdit || null;
+  const kindName = (k) => (GOAL_FLOW_KINDS.find(([x]) => x === k) || [k, k])[1];
+  const rows = flows.length ? flows.map((f) => `<tr class="${ed && ed.id === f.id ? "on" : ""}"><td>${esc(f.date)}</td><td>${esc(f.account === "PEN" ? "연금저축" : f.account)}</td>
+      <td>${esc(kindName(f.kind))}${f.planned ? ` <span class="chip">예정</span>` : ""}</td><td class="num ${f.kind === "withdraw_loan" ? "goal-out" : ""}">${f.kind === "withdraw_loan" ? "−" : "+"}${goalWon(f.amount_krw)}</td>
+      <td class="small">${esc(f.memo || "")}</td><td class="goal-fact"><button class="btn ghost small" data-gfedit="${f.id}" aria-label="#${f.id} 고치기">고치기</button><button class="btn ghost small" data-gfdel="${f.id}" aria-label="#${f.id} 지우기">지우기</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="small muted">아직 기록이 없습니다.</td></tr>`;
+  const cur = ed ? flows.find((f) => f.id === ed.id) || {} : {};
+  const del = ed && ed.op === "delete";
+  const sig = goalFlowSig(), ready = S.goalPrev && S.goalPrev.flow && S.goalPrev.flow === sig;
+  const form = `<div class="goal-fform${del ? " del" : ""}">
+    <div class="small"><b>${ed ? (del ? `#${ed.id} 지우기` : `#${ed.id} 고치기`) : "새로 적기"}</b>${ed ? ` <button class="btn ghost small" id="gf-new">새로 적기로</button>` : ""}</div>
+    <div class="goal-fgrid">
+      <label class="goal-f"><span>날짜</span><input id="gf-date" type="date" value="${esc(cur.date || (g.today || ""))}"${del ? " disabled" : ""}></label>
+      <label class="goal-f"><span>계좌</span><select id="gf-acc"${del ? " disabled" : ""}>${GOAL_ACCOUNTS.map(([k, n]) => `<option value="${k}"${(cur.account || "PEN") === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <label class="goal-f"><span>종류</span><select id="gf-kind"${del ? " disabled" : ""}>${GOAL_FLOW_KINDS.map(([k, n]) => `<option value="${k}"${(cur.kind || "deposit_monthly") === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <label class="goal-f"><span>금액 (원, 출금도 양수)</span><input id="gf-amt" type="text" inputmode="numeric" value="${cur.amount_krw ? esc(String(cur.amount_krw)) : ""}"${del ? " disabled" : ""}></label>
+      <label class="goal-f wide"><span>메모</span><input id="gf-memo" type="text" value="${esc(cur.memo || "")}"${del ? " disabled" : ""}></label>
+      <label class="goal-chk"><input id="gf-plan" type="checkbox"${cur.planned ? " checked" : ""}${del ? " disabled" : ""}> 예정 (아직 하지 않은 일)</label></div>
+    <div class="row"><button class="btn" id="gf-prev">미리 보기</button><button class="btn primary" id="gf-apply"${ready ? "" : " disabled"}>적용</button>
+      <span class="small muted" id="gf-why" role="status" aria-live="polite">${ready ? "노트북 미리 보기를 확인했으면 [적용]" : "[미리 보기] 결과(위 알림)를 확인한 뒤 [적용]"}</span></div></div>`;
+  return `<div class="goal-flows"><div class="small muted">${layout() === "phone" ? "표는 옆으로 밀면 메모·고치기·지우기가 보입니다. " : ""}출금(대출 상환)을 적으면 계획 경로에서도 같은 날 같은 금액을 빼서, 위성을 정리해 갚아도 '뒤처짐'으로 보이지 않습니다. 고치기·지우기도 기록으로 남습니다.</div>
+    <div class="goal-cp-wrap"><table class="goal-alloc goal-ftable"><thead><tr><th scope="col">날짜</th><th scope="col">계좌</th><th scope="col">종류</th><th scope="col" class="num">금액(원)</th><th scope="col">메모</th><th scope="col"><span class="sr-only">고치기</span></th></tr></thead><tbody>${rows}</tbody></table></div>${form}</div>`;
+}
+function goalFlowSig() {
+  const v = (id) => { const el = document.getElementById(id); return el ? (el.type === "checkbox" ? el.checked : el.value) : ""; };
+  return JSON.stringify([S.goalFlowEdit || null, v("gf-date"), v("gf-acc"), v("gf-kind"), v("gf-amt"), v("gf-memo"), v("gf-plan")]);
+}
+function goalFlowPayload() {
+  const v = (id) => document.getElementById(id), ed = S.goalFlowEdit;
+  const row = { date: v("gf-date").value, account: v("gf-acc").value, kind: v("gf-kind").value, amount_krw: String(v("gf-amt").value).replace(/,/g, ""), memo: v("gf-memo").value, planned: v("gf-plan").checked };
+  return ed ? { op: ed.op, id: ed.id, row: ed.op === "delete" ? {} : row } : { op: "add", row };
+}
+// ── E. 연금저축 잔고 넣기 (직접 입력 — 미리 보기 → 적용) ──
+const GOAL_SRC = { api: "API", manual: "직접 입력", photo: "사진", meritz: "메리츠" };
+function goalPensionCard(g) {
+  const s = g.settings, pen = (g.latest || {}).PEN, byName = {};
+  for (const h of (pen && pen.holdings) || []) byName[h.name] = h;
+  const names = Object.keys(s.pension_items);
+  for (const n of Object.keys(byName)) if (!names.includes(n)) names.push(n);
+  const cash = pen ? (pen.cash_krw || []).reduce((a, c) => a + Number(c.krw || 0), 0) : "";
+  const rows = names.map((n, i) => `<tr><th scope="row">${esc(n)}<div class="small muted">${esc(s.pension_items[n] || "기타")}</div></th>
+      <td><input id="gp-q${i}" type="text" data-gpname="${esc(n)}" inputmode="numeric" aria-label="${esc(n)} 수량" value="${byName[n] ? esc(String(byName[n].qty)) : ""}"></td>
+      <td><input id="gp-v${i}" type="text" inputmode="numeric" aria-label="${esc(n)} 평가금액" value="${byName[n] ? esc(String(byName[n].value_krw)) : ""}"></td></tr>`).join("");
+  const sig = goalPenSig(), ready = S.goalPrev && S.goalPrev.pen && S.goalPrev.pen === sig;
+  return `<div class="goal-pen">${goalPhotoDrafts(g)}
+    <div class="small muted">미래에셋 잔고 화면을 보고 종목별 수량·평가금액·예수금을 넣으세요. ${pen ? `마지막 기록 ${esc(pen.date)} (${esc(GOAL_SRC[pen.source] || pen.source)}) 값이 채워져 있습니다.` : "아직 기록이 없습니다."} 같은 날 여러 값이면 API → 직접 입력 → 사진 순으로 믿습니다. 계좌번호는 넣지 마세요 (적어도 가려서 저장).</div>
+    <div class="goal-cp-wrap"><table class="goal-alloc goal-ptable"><thead><tr><th scope="col">종목</th><th scope="col">수량(주)</th><th scope="col">평가금액(원)</th></tr></thead><tbody>${rows}
+      <tr><th scope="row">예수금</th><td></td><td><input id="gp-cash" type="text" inputmode="numeric" aria-label="예수금" value="${esc(String(cash))}"></td></tr></tbody></table></div>
+    <div class="goal-fgrid"><label class="goal-f"><span>기준 날짜</span><input id="gp-date" type="date" value="${esc(g.today || "")}"></label></div>
+    <div class="row"><button class="btn" id="gp-prev">미리 보기</button><button class="btn primary" id="gp-apply"${ready ? "" : " disabled"}>적용</button>
+      <span class="small muted" id="gp-why" role="status" aria-live="polite">${ready ? "노트북 미리 보기를 확인했으면 [적용]" : "[미리 보기] 결과(위 알림)를 확인한 뒤 [적용]"}</span></div>
+    ${uploadCard("pension")}
+    <div class="goal-mirae small"><span class="chip">미래에셋 API</span><span class="grow">${esc((g.mirae && g.mirae.text) || "준비 중")}</span></div></div>`;
+}
+// ── 5단계: 연금저축 사진 판독 확인 (승인해야 저장 · 사진은 노트북이 판독 뒤 지움) ──
+function goalPhotoDrafts(g) {
+  const ds = g.photo_drafts || [];
+  if (!ds.length) return "";
+  return `<div class="goal-pdrafts" role="region" aria-label="사진 판독 확인"><h3>📷 사진 판독 확인 ${ds.length}건</h3>${ds.map((d) => `<div class="goal-pdraft">
+    <div class="row between"><b>${esc(d.date)} 합계 <span class="num">${goalWon(d.total_krw)}원</span></b><span class="small muted">${esc(String(d.at).slice(0, 16).replace("T", " "))} 판독</span></div>
+    <div class="goal-cp-wrap"><table class="goal-alloc"><thead><tr><th scope="col">종목</th><th scope="col">수량</th><th scope="col">평가금액</th></tr></thead><tbody>
+      ${d.holdings.map((h) => `<tr><th scope="row">${esc(h.name)}</th><td class="num">${Number(h.qty).toLocaleString("ko-KR")}주</td><td class="num">${goalAmt(h.value_krw)}</td></tr>`).join("")}
+      <tr><th scope="row">예수금</th><td></td><td class="num">${goalAmt(d.cash_krw)}</td></tr></tbody></table></div>
+    ${[...d.warn, ...d.notes].map((w) => `<div class="small goal-warn-t">${esc(/^[⚠❔]/.test(String(w)) ? String(w) : "⚠ " + w)}</div>`).join("")}
+    <div class="row"><button class="btn primary small" data-gphoto="ok" data-gpid="${esc(d.id)}">저장</button><button class="btn small" data-gpfill="${esc(d.id)}">입력 칸에 옮겨 고치기</button><button class="btn ghost small" data-gphoto="no" data-gpid="${esc(d.id)}">버리기</button></div></div>`).join("")}
+    <div class="small muted">숫자가 화면과 같으면 [저장] (출처 '사진'). 틀린 칸이 있으면 [입력 칸에 옮겨 고치기] → 아래에서 고쳐 [미리 보기]·[적용] (출처 '직접 입력') 뒤 이 판독은 [버리기].</div></div>`;
+}
+function goalPenItems() {
+  const items = [];
+  document.querySelectorAll("[data-gpname]").forEach((q) => {
+    const v = document.getElementById(q.id.replace("gp-q", "gp-v")), qty = String(q.value).replace(/,/g, "").trim(), val = String(v ? v.value : "").replace(/,/g, "").trim();
+    if (qty === "" && val === "") return;
+    items.push({ name: q.dataset.gpname, qty: qty || "0", value_krw: val || "0" });
+  });
+  return items;
+}
+function goalPenSig() {
+  const c = document.getElementById("gp-cash"), d = document.getElementById("gp-date");
+  return JSON.stringify([goalPenItems(), c ? c.value : "", d ? d.value : ""]);
+}
+function goalSetupCard(g) {
+  const phone = layout() === "phone", open = (k) => (S.goalOpen && k in S.goalOpen ? S.goalOpen[k] : !phone) ? " open" : "";
+  const sec = (k, title, body) => `<details class="card goal-det" data-gopen="${k}"${open(k)}><summary><h2>${esc(title)}</h2></summary>${body}</details>`;
+  return `<div class="goal-setup">${sec("set", "설정 — 목표·비율·수익률", goalSettingsCard(g))}${sec("pen", "연금저축 잔고 넣기", goalPensionCard(g))}</div>${sec("flow", "돈의 이동 기록", goalFlowCard(g))}`;
+}
+function bindGoalSetup() {
+  const g = goalData();
+  if (!g || !document.querySelector(".goal-page")) return;
+  const $ = (id) => document.getElementById(id);
+  document.querySelectorAll("[data-gopen]").forEach((d) => d.addEventListener("toggle", () => { S.goalOpen = { ...(S.goalOpen || {}), [d.dataset.gopen]: d.open }; }));
+  document.querySelectorAll("[data-galert]").forEach((d) => d.addEventListener("toggle", () => { S.goalAlertOpen = { ...(S.goalAlertOpen || {}), [d.dataset.galert]: d.open }; }));
+  if ($("goal-csv")) $("goal-csv").onclick = () => goalCsvDownload(g, $("goal-csv-year").value);
+  // 원 그래프: 마우스 = 금액·비중, 누르기 = 표 줄 강조 (폰은 누르면 둘 다)
+  const tipOf = (key) => {
+    const [sid] = key.split(":"), set = goalDonutSets(g).find((x) => x.id === sid), sl = set && set.slices.find((x) => sid + ":" + x.key === key);
+    return [set, sl];
+  };
+  const showTip = (el) => {
+    const [set, sl] = tipOf(el.dataset.gslice), tip = $("goal-dtip-" + (set ? set.id : ""));
+    if (!sl || !tip) return;
+    tip.innerHTML = `<b>${esc(sl.name)}</b><div><span>금액</span><b class="num">${goalWon(sl.krw)}원</b></div><div><span>지금</span><b class="num">${goalPct(sl.now, 1)}</b></div>${sl.target !== null && sl.target !== undefined ? `<div><span>목표</span><b class="num">${goalPct(sl.target, 0)}</b></div>` : ""}${sl.warn ? `<div class="goal-warn-t">${esc(sl.warn)}</div>` : ""}`;
+    tip.hidden = false;
+  };
+  const hideTip = (el) => { const [set] = tipOf(el.dataset.gslice), tip = set && $("goal-dtip-" + set.id); if (tip) tip.hidden = true; };
+  const mark = (key) => {
+    S.goalSel = S.goalSel === key ? "" : key;
+    document.querySelectorAll("[data-gslice]").forEach((e) => e.classList.toggle("on", e.dataset.gslice === S.goalSel));
+    document.querySelectorAll("[data-grow]").forEach((e) => e.classList.toggle("on", e.dataset.grow === S.goalSel));
+  };
+  document.querySelectorAll("[data-gslice]").forEach((el) => {
+    el.addEventListener("mouseenter", () => showTip(el)); el.addEventListener("mouseleave", () => hideTip(el));
+    el.addEventListener("focus", () => showTip(el)); el.addEventListener("blur", () => hideTip(el));
+    el.addEventListener("click", () => { showTip(el); mark(el.dataset.gslice); });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showTip(el); mark(el.dataset.gslice); } });
+  });
+  document.querySelectorAll("[data-grow]").forEach((tr) => tr.addEventListener("click", () => mark(tr.dataset.grow)));
+  // 폰: 원 그래프 좌우 넘김 + 점
+  const strip = $("goal-donuts");
+  if (strip && layout() === "phone") {
+    const w = () => strip.clientWidth || 1;
+    if (S.goalDonut) strip.scrollLeft = S.goalDonut * w();
+    strip.addEventListener("scroll", () => { const i = Math.round(strip.scrollLeft / w());
+      if (i !== S.goalDonut) { S.goalDonut = i; document.querySelectorAll("[data-gdot]").forEach((d) => { const on = Number(d.dataset.gdot) === i; d.classList.toggle("on", on); d.setAttribute("aria-selected", on); }); } }, { passive: true });
+    document.querySelectorAll("[data-gdot]").forEach((d) => d.onclick = () => strip.scrollTo({ left: Number(d.dataset.gdot) * w(), behavior: "smooth" }));
+  }
+  // D 설정: 1차 기록
+  const prop = $("gs-propose");
+  if (prop) prop.onclick = () => {
+    const { changes, errs } = goalCollectChanges(g), reason = ($("gs-reason").value || "").trim(), why = $("gs-why");
+    if (errs.length) { why.textContent = "⛔ " + errs.join(" · "); return; }
+    if (!Object.keys(changes).length) { why.textContent = "바뀐 칸이 없습니다"; return; }
+    if (!reason) { why.textContent = "사유를 적어 주세요"; return; }
+    const list = Object.entries(changes).map(([k, v]) => `${k} → ${v}`).join("\n");
+    if (!confirm(`자산 목표 설정 1차 기록을 남길까요?\n\n${list}\n사유: ${reason}\n\n아직 바뀌지 않습니다 — 2차 확인 뒤에 바뀝니다 (ADR 0078).`)) return;
+    S.clearForm = ["gs-reason", ...Object.keys(changes).map(goalFid)];
+    send("set_strategy", { goal: { action: "propose", changes, reason, by: S.name }, brief: "자산 목표 설정 1차 기록" });
+  };
+  // 돈의 이동: 미리 보기 → 적용
+  const flowIds = ["gf-date", "gf-acc", "gf-kind", "gf-amt", "gf-memo", "gf-plan"];
+  const syncFlow = () => { const ok = S.goalPrev && S.goalPrev.flow === goalFlowSig(), b = $("gf-apply"); if (b) b.disabled = !ok; };
+  flowIds.forEach((id) => { const el = $(id); if (el) { el.addEventListener("input", syncFlow); el.addEventListener("change", syncFlow); } });
+  const resetFlow = () => { S.goalFlowEdit = null; S.goalPrev = { ...(S.goalPrev || {}), flow: null }; S.clearForm = flowIds; render(); };
+  if ($("gf-new")) $("gf-new").onclick = resetFlow;
+  document.querySelectorAll("[data-gfedit]").forEach((b) => b.onclick = () => { S.goalFlowEdit = { id: Number(b.dataset.gfedit), op: "edit" }; S.goalPrev = { ...(S.goalPrev || {}), flow: null }; S.clearForm = flowIds; render(); });
+  document.querySelectorAll("[data-gfdel]").forEach((b) => b.onclick = () => { S.goalFlowEdit = { id: Number(b.dataset.gfdel), op: "delete" }; S.goalPrev = { ...(S.goalPrev || {}), flow: null }; S.clearForm = flowIds; render(); });
+  if ($("gf-prev")) $("gf-prev").onclick = () => {
+    const p = goalFlowPayload();
+    if (p.op !== "delete" && (!p.row.date || !(Number(p.row.amount_krw) > 0))) { $("gf-why").textContent = "날짜와 금액(0보다 큼)을 넣어 주세요"; return; }
+    S.goalPrev = { ...(S.goalPrev || {}), flow: goalFlowSig() };
+    send("set_strategy", { goal: { action: "flow_preview", ...p, by: S.name }, brief: "돈의 이동 미리 보기" });
+  };
+  if ($("gf-apply")) $("gf-apply").onclick = () => {
+    if (!(S.goalPrev && S.goalPrev.flow === goalFlowSig())) { $("gf-why").textContent = "값이 바뀌었습니다 — 다시 [미리 보기]"; return; }
+    const p = goalFlowPayload();
+    if (!confirm(p.op === "delete" ? `돈의 이동 #${p.id} 를 지울까요? (지운 기록도 남습니다)` : "미리 보기대로 돈의 이동을 저장할까요?")) return;
+    S.goalFlowEdit = null; S.goalPrev = { ...(S.goalPrev || {}), flow: null }; S.clearForm = flowIds;
+    send("set_strategy", { goal: { action: "flow_apply", ...p, by: S.name }, brief: "돈의 이동 적용" });
+  };
+  // 연금저축: 미리 보기 → 적용
+  const syncPen = () => { const ok = S.goalPrev && S.goalPrev.pen === goalPenSig(), b = $("gp-apply"); if (b) b.disabled = !ok; };
+  document.querySelectorAll(".goal-pen input").forEach((el) => el.addEventListener("input", syncPen));
+  const penPayload = () => ({ date: $("gp-date").value, items: goalPenItems(), cash_krw: String($("gp-cash").value || "0").replace(/,/g, "") });
+  if ($("gp-prev")) $("gp-prev").onclick = () => {
+    const p = penPayload();
+    if (!p.items.length) { $("gp-why").textContent = "종목을 하나 이상 넣어 주세요"; return; }
+    S.goalPrev = { ...(S.goalPrev || {}), pen: goalPenSig() };
+    send("set_strategy", { goal: { action: "pension_preview", ...p, by: S.name }, brief: "연금저축 잔고 미리 보기" });
+  };
+  if ($("gp-apply")) $("gp-apply").onclick = () => {
+    if (!(S.goalPrev && S.goalPrev.pen === goalPenSig())) { $("gp-why").textContent = "값이 바뀌었습니다 — 다시 [미리 보기]"; return; }
+    if (!confirm("미리 보기대로 연금저축 잔고를 저장할까요?")) return;
+    S.goalPrev = { ...(S.goalPrev || {}), pen: null };
+    send("set_strategy", { goal: { action: "pension_apply", ...penPayload(), by: S.name }, brief: "연금저축 잔고 적용" });
+  };
+  // 5단계: 사진 판독 초안 저장·버리기·입력 칸에 옮기기
+  document.querySelectorAll("[data-gphoto]").forEach((b) => b.onclick = () => {
+    const ok = b.dataset.gphoto === "ok";
+    if (!confirm(ok ? "사진 판독 숫자를 연금저축 잔고로 저장할까요?" : "이 사진 판독을 버릴까요? (저장 안 함)")) return;
+    if (ok) send("set_strategy", { goal: { action: "photo_apply", id: b.dataset.gpid, by: S.name }, brief: "연금저축 사진 값 저장" });
+    else send("set_strategy", { goal: { action: "photo_discard", id: b.dataset.gpid, by: S.name }, brief: "연금저축 사진 판독 버리기" });
+  });
+  document.querySelectorAll("[data-gpfill]").forEach((b) => b.onclick = () => {
+    const d = (g.photo_drafts || []).find((x) => x.id === b.dataset.gpfill);
+    if (!d) return;
+    document.querySelectorAll("[data-gpname]").forEach((q) => {
+      const h = d.holdings.find((x) => x.name === q.dataset.gpname), v = $(q.id.replace("gp-q", "gp-v"));
+      q.value = h ? String(h.qty) : ""; if (v) v.value = h ? String(h.value_krw) : "";
+    });
+    if ($("gp-cash")) $("gp-cash").value = String(d.cash_krw || 0);
+    if ($("gp-date")) $("gp-date").value = d.date;
+    syncPen();
+    $("gp-why").textContent = "사진 숫자를 옮겼습니다 — 고친 뒤 [미리 보기]";
+    $("gp-cash").scrollIntoView({ block: "center" });
+  });
+}
+// ── 4단계: 알림 (텔레그램으로 보낸 자산 목표 알림·제안 기록 · 1월 헌법 검토 안건 · 1년 기록 CSV) ──
+const GOAL_ALERT_KIND = { monthly: "🎯 매월 점검", sat: "⚠ 위성 경고선", band: "📊 연금저축 비중", quarter: "📉 분기 점검", tax: "💰 세액공제", closing: "✅ 정리 끝", stale: "📝 잔고 넣기", year: "🗓 1년 정리" };
+function goalAlertCard(g) {
+  const a = g.alerts || { log: [], agenda: [] }, open = S.goalAlertOpen || {};
+  const years = [...new Set((g.series || []).map((r) => String(r.date).slice(0, 4)))].sort().reverse();
+  const items = (a.log || []).map((x, i) => { const head = String(x.text).split("\n")[0];
+    return `<li><div class="row between"><span class="chip">${esc(GOAL_ALERT_KIND[x.kind] || x.kind)}</span><span class="small muted">${esc(String(x.at).slice(0, 16).replace("T", " "))}</span></div>
+      <details data-galert="${i}"${open[i] ? " open" : ""}><summary>${esc(head)}</summary><pre class="goal-alert-pre">${esc(String(x.text).split("\n").slice(1).join("\n"))}</pre></details></li>`; }).join("");
+  const agenda = (a.agenda || []).length ? `<h3>1월 헌법 검토 안건</h3><ul class="goal-agenda">${a.agenda.map((x) => `<li>${esc(x.text)} <span class="small muted">(${esc(String(x.at).slice(0, 10))})</span></li>`).join("")}</ul>` : "";
+  const csv = years.length ? `<div class="row goal-csv"><span class="small muted">기록 CSV</span><select id="goal-csv-year" aria-label="CSV 연도">${years.map((y) => `<option value="${y}">${y}년</option>`).join("")}</select><button class="btn ghost small" id="goal-csv">CSV 내려받기</button></div>` : "";
+  return `<section class="card goal-alert-card" aria-label="자산 목표 알림"><div class="row between"><h2>알림</h2>${csv}</div>
+    <div class="small muted">텔레그램으로 보낸 자산 목표 알림·제안입니다 (매월 1일 점검 · 위성 경고선 · 연금저축 비중 · 분기 점검 · 12월 세액공제 · 정리 끝 · 잔고 넣기 · 12월 31일 1년 정리). 같은 알림은 한 번만 보내고, 주문은 하지 않습니다.</div>
+    ${items ? `<ul class="goal-alerts">${items}</ul>` : `<div class="small muted" style="margin-top:6px">아직 보낸 알림이 없습니다.</div>`}${agenda}</section>`;
+}
+function goalCsvDownload(g, year) {
+  const s = g.settings, plan = (g.paths || {}).plan || [];
+  const at = (m) => { const i = Math.max(0, Math.min(plan.length - 1, Math.floor(m))), j = Math.min(plan.length - 1, i + 1); return plan[i] + (plan[j] - plan[i]) * (m - i); };
+  const rows = (g.series || []).filter((r) => String(r.date).startsWith(year));
+  const lines = [["날짜", "총자산(원)", "핵심(원)", "위성(원)", "기준 경로(원)", "기록 없는 계좌"].join(",")]
+    .concat(rows.map((r) => [r.date, r.total, r.core, r.sat, Math.round(at(goalMonths(s.start, r.date))), (r.missing || []).join("·")].join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `자산목표-${year}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+function viewGoal() {
+  if (!goalVisible()) return `<div class="card"><div class="empty">자산 목표는 계좌 주인(관리자) 화면에서만 보입니다.</div></div>`;
+  const g = goalData();
+  if (!g) return `<div class="card"><div class="empty">자산 목표 자료가 아직 없습니다 — 노트북을 업데이트하고 봇이 다시 올리면 보입니다.</div></div>`;
+  // 폰: 배너 → 원 그래프 → 그래프 → 적립 제안 → 입력·설정 (명세 1절) · PC: 배너 → 그래프 → 배분 → 적립 제안 → 설정·입력
+  const parts = layout() === "phone"
+    ? [goalBanner(g), goalAllocCard(g), goalGraphCard(g), goalBuyCard(g), goalAlertCard(g), goalSetupCard(g)]
+    : [goalBanner(g), goalGraphCard(g), goalAllocCard(g), goalBuyCard(g), goalAlertCard(g), goalSetupCard(g)];
+  return `<div class="goal-page">${parts.join("")}</div>`;
 }
 // ── 시작 ──
 // 11/07: '불러오는 중'에서 멈추지 않게 — 응답이 늦으면 시간 제한 + 안내 + 다시 시도
