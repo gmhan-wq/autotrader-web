@@ -1156,7 +1156,7 @@ function currentView() {
     case "consensus": v = viewConsensus() + cliPending(); break;   // ADR 0083: 노트북·웹 1차 기록 → 2차 확인·취소
     case "privacy": v = cliCard("프라이버시 규칙 (노트북)", cliBox("privacy-report") + cliBox("privacy-ingest")) + need(privacyCard) + privacyLog(); break;   // 올리기는 기록 → 사진 올리기 (작업 ⑪)
     case "calendar": v = viewCalendar(); break;
-    case "orderlog": v = need(viewOrderLog); break;
+    case "orderlog": v = need(() => viewSlippage() + viewOrderLog()); break;
     case "trades": S.tradeKind = "real"; v = cliCard("매매 표 견주기", cliBox("book-check", { label: "견주기" }), "메리츠 줄과 주문표 줄이 다른 날을 찾습니다 (조회만).") + cliTradesCard() + need(viewTrades); break;
     case "constitution": v = need(viewConstitution); break;
     case "principles": v = need(viewPrinciples) + cliCard("원칙 알림 지금 계산", cliBox("principles-alerts", { label: "지금 계산" }), "매일 07:10 자기 점검 때 하는 계산을 지금 한 번 (조회만).") + cliPrincipleSet(); break;        // 57-2 원칙 엔진 (ADR 0070) · ADR 0083 버튼
@@ -3130,6 +3130,26 @@ function viewOrderLog() {
       return `<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="row between"><span class="small">${esc(String(r.at || "").slice(5, 16).replace("T", " "))} · ${esc(r.account || "")} · ${esc(OH_ROUTE[r.route] || r.route || "")}${r.sid ? " · " + esc(sidName(r.sid)) : ""}</span><span class="res ${ev[1]}">${esc(ev[0])}</span></div>
         ${r.symbol ? `<div class="small"><b>${esc(r.symbol)}</b> <span class="${sideCls(r.side)}">${sideKo(r.side)}</span> ${esc(KIND_KO[r.kind] || r.kind || "")} ${r.price != null && r.price !== "종가" ? money(r.price) : "종가"} × ${esc(String(r.qty ?? ""))}${r.filled_qty ? ` · 체결 ${esc(String(r.filled_qty))}주${r.fill_price ? " @ " + money(r.fill_price) : ""}` : ""}${r.meritz_no ? ` · 주문번호 ${esc(String(r.meritz_no))}` : ""}</div>` : ""}
         ${r.note ? `<div class="small muted">${esc(String(r.note))}</div>` : ""}</div>`; }).join("") : `<div class="empty">아직 기록이 없습니다 (주말 update 뒤 다음 장부터 쌓입니다).</div>`}</div>`;
+}
+// 실제 슬리피지 (ADR 0086 W3): 메리츠 체결 vs 백테스트가 가정한 가격 — 달별 · + 불리 · 읽기 전용
+function viewSlippage() {
+  const s = ((S.snap && S.snap.detail) || {}).slippage;
+  const intro = `<div class="small muted">체결가를 백테스트가 가정한 가격(LOC·MOC = 공식 종가, 지정가 매도 = 시가와 지정가 중 높은 값, 매수 = 낮은 값)과 비교합니다. + 는 불리, − 는 유리. 백테스트 기본 슬리피지는 편도 ${esc(String((s && s.bt_default_pct) ?? 0.05))}%. 주문과 상관없는 기록입니다.</div>`;
+  if (!s || !s.months || !Object.keys(s.months).length) return `<div class="card"><h2>실제 슬리피지</h2>${intro}<div class="empty">아직 집계가 없습니다 — 노트북이 매일 아침 7시 뒤 계산합니다.</div></div>`;
+  const pct = (v, est) => (v === null || v === undefined ? "-" : `${est ? "≈" : ""}${v > 0 ? "+" : ""}${Number(v).toFixed(3)}%`);
+  const rows = Object.keys(s.months).sort().reverse().map((m) => { const x = s.months[m];
+    const lg = x.limit_gap || { gap: {}, nogap: {} };
+    const warn = x.enough && x.one_way_pct !== null && x.one_way_pct > x.bt_default_pct ? ` <span class="res bad">기본보다 나쁨</span>` : "";
+    return `<tr><td class="num">${esc(m)}</td><td class="num">${esc(String(x.n))}${x.enough ? "" : ` <span class="muted small">표본 부족</span>`}</td>
+      <td class="num">${pct(x.one_way_pct)}${warn}</td><td class="num">${pct(x.buy_pct)}</td><td class="num">${pct(x.sell_pct)}</td><td class="num">${pct(x.round_trip_pct, x.round_trip_estimated)}</td>
+      <td class="num">${esc(String((lg.gap || {}).n || 0))}건 ${pct((lg.gap || {}).avg_pct)}</td></tr>`; }).join("");
+  const last = s.months[Object.keys(s.months).sort().pop()];
+  const grp = Object.entries(last.groups || {}).filter(([k]) => !k.startsWith("*|")).map(([k, g]) => { const [sym, kind, side] = k.split("|");
+    return `<tr><td>${esc(sym)}</td><td>${esc(KIND_KO[kind] || kind)}</td><td class="${sideCls(side)}">${sideKo(side)}</td><td class="num">${esc(String(g.n))}${g.enough ? "" : ` <span class="muted small">표본 부족</span>`}</td><td class="num">${pct(g.avg_pct)}</td></tr>`; }).join("");
+  return `<div class="card"><h2>실제 슬리피지 <span class="small muted">${esc(String(s.updated || "").slice(0, 16).replace("T", " "))} 계산</span></h2>${intro}
+    <div class="scroll"><table><thead><tr><th>달</th><th class="num">체결</th><th class="num">편도 평균</th><th class="num">매수</th><th class="num">매도</th><th class="num">왕복</th><th class="num">지정가 갭 체결</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${grp ? `<div class="small" style="margin-top:6px">이번 달 종목·주문 종류별</div><div class="scroll"><table><thead><tr><th>종목</th><th>종류</th><th>방향</th><th class="num">체결</th><th class="num">평균</th></tr></thead><tbody>${grp}</tbody></table></div>` : ""}
+    <div class="small muted">표본 ${esc(String(s.min_sample))}건 미만은 '표본 부족'. 갭 체결 = 시가가 이미 지정가를 넘어 열린 날 (프리장 미리 걸기 판단 자료).</div></div>`;
 }
 // 판독 실패 사진 (작업 ㉕-H): 관리자가 [확인함] 할 때까지 노트북에만 보관 — 여기는 이름·이유만 (사진은 올리지 않음)
 function viewFailedPhotos() {
