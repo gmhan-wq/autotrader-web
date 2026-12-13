@@ -886,7 +886,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-10j";
+const APP_VERSION = "2026-12-13a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -1672,6 +1672,10 @@ function wcAge(iso) {                             // 24시간 넘으면 '최종 
   return h >= 24 ? `최종 갱신: ${Math.floor(h / 24)}일 전` : "";
 }
 const wcPct = (v) => v == null ? "-" : (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
+// ADR 0086 W5: 주봉 자료가 짧아 아직 없는 선은 조용히 빼지 않고 '자료 부족' 으로
+const wcMiss = (x) => (x.missing && x.missing.length) ? x.missing
+  : [["120주선", x.ma120], ["200주선", x.ma200], ["RSI14", x.rsi14]].filter((m) => m[1] == null).map((m) => m[0]);
+const wcLv = (v, g) => v == null ? '<span class="muted">자료 부족</span>' : `$${money(v)} (${wcPct(g)})`;
 function weeklyCard(d) {
   const W = d.weekly_charts, V = d.vix;
   if (!W || !W.symbols || !Object.keys(W.symbols).length) {
@@ -1684,13 +1688,13 @@ function weeklyCard(d) {
   const head = `<div class="row between"><h2>🧭 주봉 지지선 나침반</h2>${age ? `<span class="chip warn">${esc(age)}</span>` : ""}</div>
     <div class="wc-tabs" role="tablist">${order.map((k) => `<button type="button" class="btn ${k === sym ? "on" : ""}" role="tab" aria-selected="${k === sym}" data-wcsym="${esc(k)}">${esc(k)}</button>`).join("")}
       <b class="num">$${money(x.price)}</b><small class="muted">${x.price_live ? "지금가" : esc((x.last_date || "") + " 주봉 종가")}</small>
-      <span class="chip ${wcStatusCls(x.status)}">${esc(x.status)}</span>${layout() === "pc" ? vixB : ""}</div>`;
+      <span class="chip ${wcStatusCls(x.status)}">${esc(x.status)}</span>${wcMiss(x).length ? `<span class="chip warn" title="주봉 자료가 짧아 아직 계산되지 않은 값 — 가투 국면 판단은 전환·횡보로 봅니다">자료 부족: ${esc(wcMiss(x).join("·"))}</span>` : ""}${layout() === "pc" ? vixB : ""}</div>`;
   if (layout() === "pc") {
     const rg = S.wcRange || "5";
     return `<div class="card">${head}
       <div class="row" style="margin-top:6px;gap:6px">${[["1", "1년"], ["3", "3년"], ["5", "5년"]].map(([k, l]) => `<button type="button" class="btn ${rg === k ? "on" : ""}" data-wcrange="${k}">${l}</button>`).join("")}
-        <span class="grow"></span><span class="wc-legend"><span><i style="border-color:${WC_COLORS.ma120}"></i>120주선 $${money(x.ma120)} (${wcPct(x.gap120_pct)})</span>
-        <span><i style="border-color:${WC_COLORS.ma200}"></i>200주선 $${money(x.ma200)} (${wcPct(x.gap200_pct)})</span>
+        <span class="grow"></span><span class="wc-legend"><span><i style="border-color:${WC_COLORS.ma120}"></i>120주선 ${wcLv(x.ma120, x.gap120_pct)}</span>
+        <span><i style="border-color:${WC_COLORS.ma200}"></i>200주선 ${wcLv(x.ma200, x.gap200_pct)}</span>
         ${(x.supports || []).map((s) => `<span><i class="dash" style="border-color:${WC_COLORS.sup}"></i>${esc(s.name)}${s.note ? "(" + esc(s.note) + ")" : ""} $${money(s.price)} (${wcPct(s.gap_pct)})</span>`).join("")}
         <span>RSI14 <b class="num">${x.rsi14 == null ? "-" : Number(x.rsi14).toFixed(1)}</b>${rt ? ` <span class="chip ${rt[1]}">${rt[0]}</span>` : ""}</span></span></div>
       <div class="wc-tip" id="wc-tip"></div>
