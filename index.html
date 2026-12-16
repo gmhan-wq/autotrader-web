@@ -3118,22 +3118,32 @@ function viewApprove() {
 // 주문 이력 (작업 ⑱, ADR 0056 ⑥): 생성·접수·거부·막음·체결·정정·취소 — 메리츠 앱 직접 주문 포함. 지우지 않는 기록.
 const OH_EV = { created: ["주문 보냄", ""], accepted: ["접수", "ok"], rejected: ["거부", "bad"], unknown: ["접수 여부 모름", "warn"],
   blocked: ["안전장치가 막음", "warn"], seen: ["메리츠 주문", ""], partial: ["부분 체결", "ok"], filled: ["체결", "ok"],
-  cancel_or_modify: ["정정·취소", "warn"], setting: ["설정 변경", ""] };
-const OH_ROUTE = { manual: "manual", test: "시험 주문", vr_reserve: "VR 예약", auto: "auto", meritz_app: "메리츠 앱 직접", unknown: "?" };
+  cancel_or_modify: ["정정·취소", "warn"], setting: ["설정 변경", ""], skipped: ["안 낸 이유", "warn"], rebuy_same_day: ["같은 날 매도 뒤 매수", "warn"] };
+const OH_ROUTE = { manual: "manual", test: "시험 주문", vr_reserve: "VR 예약", vr_auto: "auto VR", auto: "auto", meritz_app: "메리츠 앱 직접", unknown: "?" };
+const OH_FRAME = { sheet: "무한매수 주문표", vr: "VR", "미정": "틀 미정" };
+const OH_ROLE = { core: "핵심", sat: "위성", unknown: "역할 미정" };
+// W2 (ADR 0086): 안 낸 이유 · 같은 날 매도 뒤 매수 — 이유 코드·전략 틀·역할 한 줄 (기록만, 주문과 상관없음)
+function ohWhy(r) {
+  if (r.event !== "skipped" && r.event !== "rebuy_same_day") return "";
+  const tags = [r.reason || "", r.code ? `코드 ${r.code}${r.scope && r.scope !== "common" ? " (" + (OH_FRAME[r.scope] || r.scope) + " 전용)" : ""}` : "",
+    OH_FRAME[r.frame] || r.frame || "", OH_ROLE[r.role] || r.role || "", r.trade_date ? `미국 ${r.trade_date} 장` : ""].filter(Boolean);
+  return `<div class="small">${tags.map(esc).join(" · ")}</div>`;
+}
 function viewOrderLog() {
   const all = ((S.snap && S.snap.detail) || {}).order_log || [];
-  const f = S.ohFilter || (S.ohFilter = { day: "", acc: "", sid: "" });
+  const f = S.ohFilter || (S.ohFilter = { day: "", acc: "", sid: "", ev: "" });
   const days = [...new Set(all.map((r) => String(r.at || "").slice(0, 10)))].sort().reverse();
   const accs = [...new Set(all.map((r) => r.account).filter(Boolean))].sort();
   const sids = [...new Set(all.map((r) => r.sid).filter(Boolean))].sort();
-  const rows = all.filter((r) => (!f.day || String(r.at || "").startsWith(f.day)) && (!f.acc || r.account === f.acc) && (!f.sid || r.sid === f.sid));
-  const sel = (id, cur, opts, label) => `<select data-ohf="${id}"><option value="">${label} 전체</option>${opts.map((o) => `<option ${o === cur ? "selected" : ""} value="${esc(o)}">${esc(id === "sid" ? sidName(o) : o)}</option>`).join("")}</select>`;
-  return `<div class="card"><h2>주문 이력</h2><div class="small muted">앱이 보낸 주문(manual·VR 예약·시험)과 메리츠 앱에서 직접 넣은 주문의 생성·접수·거부·체결·정정·취소, 안전장치가 막은 요청까지 지우지 않고 남깁니다. 메리츠 주문내역은 노트북이 장 중 5분마다 가져옵니다.</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${sel("day", f.day, days, "날짜")}${sel("acc", f.acc, accs, "계좌")}${sel("sid", f.sid, sids, "전략")}</div>
+  const evs = [...new Set(all.map((r) => r.event).filter(Boolean))].sort();
+  const rows = all.filter((r) => (!f.day || String(r.at || "").startsWith(f.day)) && (!f.acc || r.account === f.acc) && (!f.sid || r.sid === f.sid) && (!f.ev || r.event === f.ev));
+  const sel = (id, cur, opts, label) => `<select data-ohf="${id}"><option value="">${label} 전체</option>${opts.map((o) => `<option ${o === cur ? "selected" : ""} value="${esc(o)}">${esc(id === "sid" ? sidName(o) : id === "ev" ? ((OH_EV[o] || [o])[0]) : o)}</option>`).join("")}</select>`;
+  return `<div class="card"><h2>주문 이력</h2><div class="small muted">앱이 보낸 주문(manual·VR 예약·시험)과 메리츠 앱에서 직접 넣은 주문의 생성·접수·거부·체결·정정·취소, 안전장치가 막은 요청, 규칙·안전 때문에 넣지 않았거나 줄인 줄(안 낸 이유), 같은 날 매도 체결 뒤 매수 체결까지 지우지 않고 남깁니다. 메리츠 주문내역은 노트북이 장 중 5분마다 가져옵니다.</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${sel("day", f.day, days, "날짜")}${sel("acc", f.acc, accs, "계좌")}${sel("sid", f.sid, sids, "전략")}${sel("ev", f.ev || "", evs, "종류")}</div>
     ${rows.length ? rows.slice(0, 150).map((r) => { const ev = OH_EV[r.event] || [r.event, ""];
       return `<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="row between"><span class="small">${esc(String(r.at || "").slice(5, 16).replace("T", " "))} · ${esc(r.account || "")} · ${esc(OH_ROUTE[r.route] || r.route || "")}${r.sid ? " · " + esc(sidName(r.sid)) : ""}</span><span class="res ${ev[1]}">${esc(ev[0])}</span></div>
         ${r.symbol ? `<div class="small"><b>${esc(r.symbol)}</b> <span class="${sideCls(r.side)}">${sideKo(r.side)}</span> ${esc(KIND_KO[r.kind] || r.kind || "")} ${r.price != null && r.price !== "종가" ? money(r.price) : "종가"} × ${esc(String(r.qty ?? ""))}${r.filled_qty ? ` · 체결 ${esc(String(r.filled_qty))}주${r.fill_price ? " @ " + money(r.fill_price) : ""}` : ""}${r.meritz_no ? ` · 주문번호 ${esc(String(r.meritz_no))}` : ""}</div>` : ""}
-        ${r.note ? `<div class="small muted">${esc(String(r.note))}</div>` : ""}</div>`; }).join("") : `<div class="empty">아직 기록이 없습니다 (주말 update 뒤 다음 장부터 쌓입니다).</div>`}</div>`;
+        ${ohWhy(r)}${r.note ? `<div class="small muted">${esc(String(r.note))}</div>` : ""}</div>`; }).join("") : `<div class="empty">아직 기록이 없습니다 (주말 update 뒤 다음 장부터 쌓입니다).</div>`}</div>`;
 }
 // 실제 슬리피지 (ADR 0086 W3): 메리츠 체결 vs 백테스트가 가정한 가격 — 달별 · + 불리 · 읽기 전용
 function viewSlippage() {
@@ -3143,17 +3153,25 @@ function viewSlippage() {
   const pct = (v, est) => (v === null || v === undefined ? "-" : `${est ? "≈" : ""}${v > 0 ? "+" : ""}${Number(v).toFixed(3)}%`);
   const rows = Object.keys(s.months).sort().reverse().map((m) => { const x = s.months[m];
     const lg = x.limit_gap || { gap: {}, nogap: {} };
-    const warn = x.enough && x.one_way_pct !== null && x.one_way_pct > x.bt_default_pct ? ` <span class="res bad">기본보다 나쁨</span>` : "";
-    return `<tr><td class="num">${esc(m)}</td><td class="num">${esc(String(x.n))}${x.enough ? "" : ` <span class="muted small">표본 부족</span>`}</td>
-      <td class="num">${pct(x.one_way_pct)}${warn}</td><td class="num">${pct(x.buy_pct)}</td><td class="num">${pct(x.sell_pct)}</td><td class="num">${pct(x.round_trip_pct, x.round_trip_estimated)}</td>
-      <td class="num">${esc(String((lg.gap || {}).n || 0))}건 ${pct((lg.gap || {}).avg_pct)}</td></tr>`; }).join("");
+    const short = (g) => (g && g.enough ? "" : ` <span class="muted small">표본 부족</span>`);
+    return `<tr><td class="num">${esc(m)}</td><td class="num">${esc(String(x.n))}${short(x)}</td>
+      <td class="num">${pct(x.one_way_pct)}</td><td class="num">${pct(x.buy_pct)}</td><td class="num">${pct(x.sell_pct)}</td><td class="num">${pct(x.round_trip_pct, x.round_trip_estimated)}</td>
+      <td class="num">${esc(String((lg.gap || {}).n || 0))}건 ${pct((lg.gap || {}).avg_pct)}${(lg.gap || {}).n ? short(lg.gap) : ""}</td></tr>`; }).join("");
+  // 12/16 사용자: '나쁨' 판단은 최근 N개월 누적 min_sample 건 이상인 묶음에만 — 누적 칸을 같이
+  const rc = s.recent || null, mn = s.min_sample, wm = (rc && rc.window_months) || s.window_months || 6;
+  const bad = (g) => (g && g.enough && g.avg_pct !== null && g.avg_pct !== undefined && g.avg_pct > s.bt_default_pct ? ` <span class="res bad">기본보다 나쁨</span>` : "");
+  const tot = rc ? { n: rc.n, avg_pct: rc.one_way_pct, enough: rc.enough } : null;
+  const gs = rc ? ((rc.limit_gap || {}).gap_sell || { n: 0 }) : null;
+  const recent = rc ? `<div class="small" style="margin:6px 0"><b>최근 ${esc(String(wm))}개월 누적</b> (${esc(String(rc.from || ""))} ~ ${esc(String(rc.to || ""))}): 체결 ${esc(String(rc.n))}건 · 편도 평균 ${pct(rc.one_way_pct)}${tot.enough ? "" : ` <span class="muted small">표본 부족</span>`}${bad(tot)}
+      <br>갭 상승 날 장중 지정가 매도 ${esc(String(gs.n || 0))}/${esc(String(mn))}건 ${pct(gs.avg_pct)} <span class="muted">— ${esc(String(mn))}건이 모이면 후보 12(프리장 미리 걸기)를 다시 정할 자료 (알림 한 번, 주문은 그대로)</span></div>` : "";
   const last = s.months[Object.keys(s.months).sort().pop()];
   const grp = Object.entries(last.groups || {}).filter(([k]) => !k.startsWith("*|")).map(([k, g]) => { const [sym, kind, side] = k.split("|");
-    return `<tr><td>${esc(sym)}</td><td>${esc(KIND_KO[kind] || kind)}</td><td class="${sideCls(side)}">${sideKo(side)}</td><td class="num">${esc(String(g.n))}${g.enough ? "" : ` <span class="muted small">표본 부족</span>`}</td><td class="num">${pct(g.avg_pct)}</td></tr>`; }).join("");
-  return `<div class="card"><h2>실제 슬리피지 <span class="small muted">${esc(String(s.updated || "").slice(0, 16).replace("T", " "))} 계산</span></h2>${intro}
+    const r = rc ? ((rc.groups || {})[k] || { n: 0, avg_pct: null, enough: false }) : null;
+    return `<tr><td>${esc(sym)}</td><td>${esc(KIND_KO[kind] || kind)}</td><td class="${sideCls(side)}">${sideKo(side)}</td><td class="num">${esc(String(g.n))}${g.enough ? "" : ` <span class="muted small">표본 부족</span>`}</td><td class="num">${pct(g.avg_pct)}</td>${r ? `<td class="num">${esc(String(r.n))}${r.enough ? "" : ` <span class="muted small">표본 부족</span>`}</td><td class="num">${pct(r.avg_pct)}${bad(r)}</td>` : ""}</tr>`; }).join("");
+  return `<div class="card"><h2>실제 슬리피지 <span class="small muted">${esc(String(s.updated || "").slice(0, 16).replace("T", " "))} 계산</span></h2>${intro}${recent}
     <div class="scroll"><table><thead><tr><th>달</th><th class="num">체결</th><th class="num">편도 평균</th><th class="num">매수</th><th class="num">매도</th><th class="num">왕복</th><th class="num">지정가 갭 체결</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${grp ? `<div class="small" style="margin-top:6px">이번 달 종목·주문 종류별</div><div class="scroll"><table><thead><tr><th>종목</th><th>종류</th><th>방향</th><th class="num">체결</th><th class="num">평균</th></tr></thead><tbody>${grp}</tbody></table></div>` : ""}
-    <div class="small muted">표본 ${esc(String(s.min_sample))}건 미만은 '표본 부족'. 갭 체결 = 시가가 이미 지정가를 넘어 열린 날 (프리장 미리 걸기 판단 자료).</div></div>`;
+    ${grp ? `<div class="small" style="margin-top:6px">이번 달 종목·주문 종류별</div><div class="scroll"><table><thead><tr><th>종목</th><th>종류</th><th>방향</th><th class="num">체결</th><th class="num">평균</th>${rc ? `<th class="num">최근 ${esc(String(wm))}개월</th><th class="num">누적 평균</th>` : ""}</tr></thead><tbody>${grp}</tbody></table></div>` : ""}
+    <div class="small muted">표본 ${esc(String(s.min_sample))}건 미만은 '표본 부족'. '기본보다 나쁨' 판단·알림은 최근 ${esc(String(wm))}개월 누적 ${esc(String(s.min_sample))}건 이상인 묶음만. 갭 체결 = 시가가 이미 지정가를 넘어 열린 날 (프리장 미리 걸기 판단 자료).</div></div>`;
 }
 // 판독 실패 사진 (작업 ㉕-H): 관리자가 [확인함] 할 때까지 노트북에만 보관 — 여기는 이름·이유만 (사진은 올리지 않음)
 function viewFailedPhotos() {
