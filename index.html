@@ -686,6 +686,89 @@ body[data-layout="phone"] .goal-ptable td:nth-child(2) input { width: 58px; }
 .goal-fact { white-space: nowrap; }
 .goal-fform { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .goal-ptable input { width: 100%; min-width: 80px; box-sizing: border-box; min-height: 36px; text-align: right; }
+/* W9 분석 화면 공통 틀 (12/17) — PC(1024 이상)만 쓰임, 색은 위 변수 그대로 */
+.an-head { margin-bottom: 12px }
+.an-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; border-bottom: 1px solid var(--line) }
+.an-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; font: 500 14px var(--sans); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
+.an-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700 }
+.an-tab:hover:not([disabled]) { color: var(--ink) }
+.an-tab[disabled] { cursor: not-allowed; opacity: 0.55 }
+.an-badge { font-size: 10.5px; padding: 0 6px }
+.an-prog { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px var(--mono); color: var(--warn) }
+.an-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; animation: an-pulse 1.4s ease-in-out infinite }
+@keyframes an-pulse { 50% { opacity: 0.35 } }
+@media (prefers-reduced-motion: reduce) { .an-dot { animation: none } }
+.an-has { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block }
+.an-body { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 14px; align-items: start }
+.an-body.folded { grid-template-columns: 64px minmax(0, 1fr) }
+.an-side.hide { display: none }
+.an-side .an-form { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; margin: 0 }
+.an-side .an-form input[type="text"] { max-width: 100% }
+.an-main { min-width: 0 }
+.an-main > .card:first-child, .an-main > .msg:first-child { margin-top: 0 }
+.an-note { background: var(--soft); border-radius: 10px; padding: 8px 10px; margin: 8px 0 4px; color: var(--ink) }
+.an-strip { width: 64px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: sticky; top: 12px; margin: 0; min-height: 260px }
+.an-vt { writing-mode: vertical-rl; font-size: 12.5px; color: var(--muted); line-height: 1.4; max-height: 70vh; overflow: hidden }
+.an-vt b { color: var(--ink) }
+.an-unfold, .an-fold { padding: 4px 10px; min-height: 0 }
+.an-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass) }
+.an-repro { margin: 10px 2px 4px; padding-top: 8px; border-top: 1px dashed var(--line); font-family: var(--mono); font-size: 11.5px; word-break: break-all }
+
+/* ── W9 2단계: 백테스트 탭 (12/18) ── */
+.an-rowpick { margin-bottom: 10px }
+.an-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px }
+.an-chip { font-size: 12.5px; padding: 4px 10px } .an-chip b { margin-right: 2px }
+.an-chip.ok { background: color-mix(in srgb, var(--ok) 10%, transparent) } .an-chip.warn { background: color-mix(in srgb, var(--warn) 12%, transparent) }
+.an-chip.bad { background: color-mix(in srgb, var(--bad) 12%, transparent) }
+.an-chartw { position: relative; margin: 6px 0 4px }
+.an-svg { width: 100%; height: auto; display: block; user-select: none; cursor: crosshair }
+.an-svg .an-grid { stroke: var(--line); stroke-width: 1 } .an-svg .an-grid.v { stroke-dasharray: 2 4 }
+.an-svg .an-ax { font-size: 11.5px; fill: var(--muted); font-family: var(--mono); paint-order: stroke; stroke: var(--glass-strong); stroke-width: 3px; stroke-linejoin: round } .an-svg .an-pl { font-family: var(--sans); font-weight: 600 }
+.an-svg .an-l-value { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round }
+.an-svg .an-l-base { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.an-svg .an-l-price { fill: none; stroke: var(--ink); stroke-width: 1.3; opacity: .75 }
+.an-svg .an-l-avg { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3 }
+.an-svg .an-l-dd { fill: color-mix(in srgb, var(--sell) 22%, transparent); stroke: var(--sell); stroke-width: 1.2 }
+.an-svg .an-mdd { fill: var(--sell); stroke: var(--glass-strong); stroke-width: 2 } .an-svg .an-mddt { fill: var(--sell); font-family: var(--sans) }
+.an-svg .an-mk { cursor: pointer; stroke: var(--glass-strong); stroke-width: .8 } .an-svg .an-mk.buy { fill: var(--buy) } .an-svg .an-mk.sell { fill: var(--sell) }
+.an-svg .an-mk:hover { stroke: var(--ink); stroke-width: 1.5 }
+.an-svg .an-cyc { stroke-width: 1; stroke-dasharray: 2 3; opacity: .7 } .an-svg .an-cyc.up { stroke: var(--buy) } .an-svg .an-cyc.dn { stroke: var(--sell) }
+.an-svg .an-crossl { stroke: var(--muted); stroke-width: 1; pointer-events: none } .an-svg .an-selr { fill: var(--soft); stroke: var(--accent); pointer-events: none }
+.an-tip { position: absolute; z-index: 5; min-width: 220px; max-width: 320px; padding: 10px 12px; border-radius: 12px; pointer-events: none;
+  background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); font-size: 12.5px; backdrop-filter: blur(10px) }
+.an-tipg { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin-top: 6px } .an-tipg b { text-align: right }
+.an-tipc { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px }
+.an-leg { display: inline-flex; align-items: center; gap: 5px } .an-leg:not(.on) { opacity: .5; text-decoration: line-through }
+.an-sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px } .an-sw.value { background: var(--accent) } .an-sw.base { background: var(--muted) }
+.an-sw.price { background: var(--ink) } .an-sw.avg { background: var(--warn) } .an-sw.trades { background: linear-gradient(90deg, var(--buy) 50%, var(--sell) 50%) }
+.an-sw.dd { background: var(--sell); height: 8px; opacity: .5 }
+.an-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 8px }
+.an-kpi { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass) }
+.an-big { font-size: 22px; font-weight: 700; margin: 2px 0; font-family: var(--mono) }
+.an-subtabs { border-bottom: 0; margin: 0 } .an-subtab:disabled { opacity: .45; cursor: default }
+.an-list { max-height: 460px } .an-list thead th { position: sticky; top: 0; background: var(--glass-strong) }
+.an-list tr.an-hit td { background: color-mix(in srgb, var(--accent) 18%, transparent) }
+.an-heat td.an-hm { --a: 0% } .an-heat td.an-hm[data-s="u"] { background: color-mix(in srgb, var(--buy) var(--a), transparent) }
+.an-heat td.an-hm[data-s="d"] { background: color-mix(in srgb, var(--sell) var(--a), transparent) }
+
+/* W9 최적화 탭 (12/18) — 조합 지도: 색 = 고르는 기준(빨강 좋음 · 파랑 나쁨), 빨간 테두리 = 최고 한 점, 초록 점선 = 이웃 평균 최고, 빗금 = 제외 */
+.an-omap { width: auto; border-collapse: separate; border-spacing: 2px; font-size: 12px; margin: 4px 0 }
+.an-omap th { font-weight: 500; color: var(--muted); padding: 2px 6px; white-space: nowrap; text-align: center }
+.an-omap th.r { text-align: right } .an-omap th.an-oax { text-align: left; font-size: 11.5px }
+.an-oc { --a: 0%; text-align: center; min-width: 36px; padding: 6px 3px; border-radius: 5px; cursor: pointer; border: 2px solid transparent;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; position: relative; color: var(--ink) }
+.an-oc[data-s="u"] { background: color-mix(in srgb, var(--buy) var(--a), transparent) }
+.an-oc[data-s="d"] { background: color-mix(in srgb, var(--sell) var(--a), transparent) }
+.an-oc.out { color: var(--muted); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 28%, transparent) 0 2px, transparent 2px 6px) }
+.an-oc.best { border-color: var(--buy); font-weight: 700 }
+.an-oc.nbest { outline: 2px dashed var(--ok); outline-offset: -5px; font-weight: 700 }
+.an-oc.now::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink) }
+.an-oc.pick { box-shadow: 0 0 0 2px var(--accent) }
+.an-oc:hover { box-shadow: 0 0 0 1px var(--line) }
+.an-oleg { margin-top: 6px } .an-osw { display: inline-block; width: 16px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px }
+.an-osw.best { border: 2px solid var(--buy) } .an-osw.nbest { outline: 2px dashed var(--ok); outline-offset: -2px }
+.an-osw.out { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 40%, transparent) 0 2px, transparent 2px 5px) }
+.an-osw.now { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); vertical-align: 1px }
 </style>
 </head>
 <body>
@@ -785,6 +868,35 @@ const nameOf = (uid) => uid === S.user.id ? "나" : (((S.ops || []).find((o) => 
   || ((S.members || []).find((m) => m.user_id === uid) || {}).display_name || ((S.owners || []).find((o) => o.owner_id === uid) || {}).display_name || "다른 당사자");
 const myVoteNeeded = () => (S.changes || []).filter((c) => c.status === "open" && (c.required || []).includes(S.user.id) && !(c.approvals || {})[S.user.id]);
 const readyToApply = () => (S.changes || []).filter((c) => c.status === "open" && c.owner_id === S.user.id);   // ADR 0078: 동의 수 확인 없음 — 1차 기록이면 2차 확인 대기
+// 12/19 Supabase 디스크: 30초마다 가벼운 줄(status_live — 요약 + 자주 바뀌는 작은 칸)만 읽고,
+// 무거운 현황(status_snapshots, 사용자마다 1줄)은 detail_at 이 바뀌었을 때만 다시 읽는다.
+// 가벼운 줄이 없거나(봇·SQL 반영 전) 15분 넘게 멈췄으면 예전처럼 한 장 전체 — 지난 줄(이력)을 읽는 화면은 없음.
+const LIVE_STALE_MS = 15 * 60 * 1000;
+async function loadFullSnap() {
+  const r = await withTimeout(sb.from("status_snapshots").select("taken_at,host,summary,detail")
+    .eq("user_id", S.user.id).order("taken_at", { ascending: false }).limit(1), 15000, "노트북 현황");
+  if (r.error) throw new Error("노트북 현황: " + r.error.message);
+  return r.data && r.data[0] ? clean(r.data[0]) : null;
+}
+async function loadOwnSnap() {
+  let l = null;
+  try {
+    const r = await withTimeout(sb.from("status_live").select("taken_at,host,summary,parts,detail_at")
+      .eq("user_id", S.user.id).limit(1), 15000, "노트북 현황(가벼운 줄)");
+    l = !r.error && r.data && r.data[0] ? clean(r.data[0]) : null;
+  } catch (e) { l = null; }
+  const stale = !l || !l.taken_at || (Date.now() - new Date(l.taken_at).getTime()) > LIVE_STALE_MS;
+  const key = S.user.id + "|" + (l ? l.detail_at : "");
+  if (stale || !S.fullSnap || S.fullSnapKey !== key) {
+    S.fullSnap = await loadFullSnap();
+    S.fullSnapKey = key;
+  }
+  const f = S.fullSnap;
+  if (!l) return f;
+  if (f && new Date(f.taken_at).getTime() > new Date(l.taken_at).getTime()) return f;   // 한 장이 더 새것 (가벼운 줄 실패 뒤)
+  return { taken_at: l.taken_at, host: l.host, summary: l.summary,
+           detail: Object.assign({}, (f && f.detail) || {}, l.parts || {}) };
+}
 async function loadMine() {
   // 11/07: 하나가 늦어도 나머지는 보이게 — 단계마다 시간 제한, 실패는 건너뜀 (현황 스냅숏만 꼭 필요)
   S.stage = "현황: 수정 확인 목록";
@@ -794,10 +906,7 @@ async function loadMine() {
     const r = await withTimeout(sb.rpc("view_snapshot", { p_owner: owner() }), 15000, "노트북 현황");
     S.snap = r.data ? clean(r.data) : null;
   } else {
-    const r = await withTimeout(sb.from("status_snapshots").select("taken_at,host,summary,detail")
-      .eq("user_id", S.user.id).order("taken_at", { ascending: false }).limit(1), 15000, "노트북 현황");
-    if (r.error) throw new Error("노트북 현황: " + r.error.message);
-    S.snap = r.data && r.data[0] ? clean(r.data[0]) : null;
+    S.snap = await loadOwnSnap();
   }
   S.stage = "현황: 보낸 명령";
   try {
@@ -886,7 +995,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-13a";
+const APP_VERSION = "2026-12-19a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -4961,15 +5070,19 @@ function stRiskCard(s, d, scope, acc, st) {
 // 주문·장부와 무관. 같은 칸에 쉼표로 여럿(예: 목표 5,10,15)을 넣으면 하나씩 따로 돌려 나란히 비교.
 const BT_STRATS = [["hold", "한 번에 사서 보유"], ["dca", "DCA 매달 같은 돈"], ["va", "VA 목표 경로"], ["va_nosell", "VA 매도 없음"], ["v4", "8Buy V4.0"], ["vr", "VR"],
   // 56-3 (12/02): 56-2 전략 — compare = 비교 전략 다섯(고정 비중·절대 모멘텀·200일선·핼러윈·변동성 타기팅)을 노트북이 펼쳐 돌림
-  ["v22", "8Buy V2.2"], ["v30", "8Buy V3.0"], ["dt", "DT 일봉 근사"], ["ph01", "PH01 (1B+낙폭단계)"], ["ph02", "PH02 (PH01+VIX 브레이크)"], ["compare", "비교 전략(200일선·변동성 타기팅 등)"]];
+  ["v22", "8Buy V2.2"], ["v30", "8Buy V3.0"], ["dt", "DT 일봉 근사"], ["ph01", "PH01 (1B+낙폭단계)"], ["ph02", "PH02 (PH01+VIX 브레이크)"], ["compare", "비교 전략(200일선·변동성 타기팅 등)"],
+  // 12/17 후보 16: 0-1 이평선 크로스는 새 전략 후보에서 폐기 — 추세 추종 비교 기준선으로만 (가투·실매매 없음)
+  ["macross", "이평선 크로스 58/53 · 비교용"]];
+const btCmpOnly = (r) => r.compare_only || /^macross/.test(String(r.strategy || r.base || ""));
+const btCmpChip = (r) => btCmpOnly(r) ? ' <span class="chip" title="새 전략 후보가 아닌 비교 기준선 (12/17 폐기 — 후보로서)">비교용</span>' : "";
 const BT_SYMS = ["TQQQ", "SOXL", "QQQ", "SOXX", "SPY", "UPRO"];
 const BT_DEF = { symbols: ["TQQQ", "SOXL"], strategies: ["hold", "dca", "v4", "vr"], years: 3, capital: 10000, step_months: 3, max_runs: "",
   v4_target: "", v4_splits: "20", vr_start: "50", vr_g: "10", vr_band: "15", vr_pool_limit: "50", va_r: "0.01", va_g: "0.005",
-  slippage: "0.05", tax: "22", tax_deduct: "", baseline: "", split_test: false, sweep: "",      // 56-2a 비용·비교 대상·앞뒤 반·흔들기 (ADR 0069 보충 2)
+  slippage: "0.05", tax: "22", tax_deduct: "", baseline: "", split_test: false, sweep: "", sweep2: "",      // 56-2a (sweep2 = 12/18 W9 최적화 두 번째 이름) 비용·비교 대상·앞뒤 반·흔들기 (ADR 0069 보충 2)
   date_mode: "rolling", start_date: "", end_date: "" };                                           // 12/01 기간 방식: 롤링 / 직접 지정
 const BT_FIELDS = [["years", "bt-years"], ["capital", "bt-capital"], ["step_months", "bt-step"], ["max_runs", "bt-maxruns"], ["v4_target", "bt-v4t"],
   ["v4_splits", "bt-v4s"], ["vr_start", "bt-vrs"], ["vr_g", "bt-vrg"], ["vr_band", "bt-vrband"], ["vr_pool_limit", "bt-vrpool"], ["va_r", "bt-var"], ["va_g", "bt-vag"],
-  ["slippage", "bt-slip"], ["tax", "bt-tax"], ["tax_deduct", "bt-taxded"], ["baseline", "bt-base"], ["sweep", "bt-sweep"],
+  ["slippage", "bt-slip"], ["tax", "bt-tax"], ["tax_deduct", "bt-taxded"], ["baseline", "bt-base"], ["sweep", "bt-sweep"], ["sweep2", "bt-sweep2"],
   ["start_date", "bt-sd"], ["end_date", "bt-ed"]];
 // 기간 방식별 칸 — 고르지 않은 방식의 칸은 그리지도 보내지도 않음 (안 쓰는 값 때문에 막히지 않게)
 const BT_MODES = [["rolling", "롤링 (시작일을 밀며 여러 번)"], ["fixed", "직접 지정 (한 구간)"]];
@@ -5038,7 +5151,7 @@ function btCompare(summary, b) {
   return `<h3 style="margin-top:14px">비교 전략 — 한 종목 + 현금 (신호는 전날 종가까지 · 거래는 그날 종가)</h3>
     <div class="scroll"><table class="tbl"><thead><tr><th>종목</th><th>전략</th><th class="r">횟수</th><th class="r">IRR 평균</th><th class="r">최악</th><th class="r">MDD 최악</th>
     <th class="r">샤프</th><th class="r">하락장 수익</th><th class="r">주식 보유 날</th><th class="r">비교 대상 승률</th></tr></thead><tbody>${rows.map((r) => `<tr>
-    <td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}</td><td class="r num">${r.runs}</td><td class="r num ${pnlClass(r.irr_avg)}"><b>${btPct(r.irr_avg)}</b></td>
+    <td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}${btCmpChip(r)}</td><td class="r num">${r.runs}</td><td class="r num ${pnlClass(r.irr_avg)}"><b>${btPct(r.irr_avg)}</b></td>
     <td class="r num ${pnlClass(r.irr_min)}">${btPct(r.irr_min)}</td><td class="r num sell">${btPct(r.mdd_worst)}</td><td class="r num">${btN(r.sharpe_avg, 2)}</td>
     <td class="r num ${pnlClass(r.bear_avg)}">${btPct(r.bear_avg)}</td><td class="r num">${r.days_in_avg == null ? "-" : btN(r.days_in_avg, 0) + "%"}</td>
     <td class="r num">${r.win_rate == null ? "-" : btN(r.win_rate, 0) + "%"}</td></tr>`).join("")}</tbody></table></div>
@@ -5082,7 +5195,7 @@ function btTable(summary, b) {
   return `<div class="scroll"><table class="tbl"><thead><tr><th>종목</th><th>전략</th><th class="r">횟수</th><th class="r">IRR 평균</th><th class="r">최악</th><th class="r">최고</th>
     <th class="r">G (연)</th><th class="r">최종 평가금</th><th class="r">MDD 최악</th><th class="r">현금 바닥 날</th><th class="r">사이클</th><th class="r">DCA 보다 높음</th>
     <th class="r">비교 대상 승률</th><th class="r">세후 IRR</th><th class="r">보수적 기대치 (어림)</th></tr></thead><tbody>${summary.map((r) => `<tr>
-    <td><b>${esc(r.symbol)}</b>${r.synthetic ? ` <span class="chip" title="${esc(r.synthetic)}">합성</span>` : ""}</td><td>${esc(r.label)}${r.irr_avg != null && r.irr_avg === best[r.symbol] ? ' <span class="chip">이 종목 1등</span>' : ""}${r.gamble ? ' <span class="chip warn" title="IRR 평균이 단기금리보다 낮음">도박</span>' : ""}${r.split === "불안정" ? ' <span class="chip warn" title="앞뒤 반에서 뒤집힘">불안정</span>' : ""}</td><td class="r num">${r.runs}</td>
+    <td><b>${esc(r.symbol)}</b>${r.synthetic ? ` <span class="chip" title="${esc(r.synthetic)}">합성</span>` : ""}</td><td>${esc(r.label)}${btCmpChip(r)}${r.irr_avg != null && r.irr_avg === best[r.symbol] ? ' <span class="chip">이 종목 1등</span>' : ""}${r.gamble ? ' <span class="chip warn" title="IRR 평균이 단기금리보다 낮음">도박</span>' : ""}${r.split === "불안정" ? ' <span class="chip warn" title="앞뒤 반에서 뒤집힘">불안정</span>' : ""}</td><td class="r num">${r.runs}</td>
     <td class="r num ${pnlClass(r.irr_avg)}"><b>${btPct(r.irr_avg)}</b></td><td class="r num ${pnlClass(r.irr_min)}">${btPct(r.irr_min)}</td><td class="r num ${pnlClass(r.irr_max)}">${btPct(r.irr_max)}</td>
     <td class="r num">${btPct(r.G_avg)}</td><td class="r num">$${money(r.final_avg, 0)}<div class="small muted">넣은 돈 $${money(r.invested_avg, 0)}</div></td>
     <td class="r num sell">${btPct(r.mdd_worst)}</td><td class="r num">${Number(r.cash_short_avg || 0).toFixed(1)}</td><td class="r num">${Number(r.cycles_avg || 0).toFixed(1)}</td>
@@ -5141,16 +5254,18 @@ function btSetLine(p) {
     + ((p.strategies || []).includes("v4") ? ` · 8Buy 목표 ${esc(p.v4_target || "종목 기본")}% · ${esc(p.v4_splits)}분할` : "")
     + ((p.strategies || []).includes("vr") ? ` · VR 첫날 ${esc(p.vr_start)}% · G ${esc(p.vr_g)} · 밴드 ${esc(p.vr_band)}% · Pool ${esc(p.vr_pool_limit)}%` : "")
     + (p.slippage != null ? ` · 슬리피지 ${esc(p.slippage)}% · 세금 ${esc(p.tax || 0)}%` : "")
-    + (p.baseline ? ` · 비교 대상 ${esc(p.baseline)} 보유` : "") + (p.split_test ? " · 앞뒤 반 확인" : "") + (p.sweep ? ` · 흔들기 ${esc(p.sweep)}` : "");
+    + (p.baseline ? ` · 비교 대상 ${esc(p.baseline)} 보유` : "") + (p.split_test ? " · 앞뒤 반 확인" : "") + (p.sweep ? ` · 흔들기 ${esc(p.sweep)}` : "") + (p.sweep2 ? ` × ${esc(p.sweep2)}` : "");
 }
 function viewBacktest(s, d) {
-  const b = d.backtest || null, p = btParams(d), run = b && b.status === "running";
+  const b = (S.anOpened && S.anOpened.data) || d.backtest || null, p = btParams(d), run = b && b.status === "running";
   const syms = [...new Set([...BT_SYMS, ...(p.symbols || [])])];
   const inp = (id, k, ph, w) => `<input type="text" inputmode="decimal" id="${id}" class="num" value="${esc(p[k] == null ? "" : p[k])}" placeholder="${esc(ph || "")}" style="width:${w || 110}px">`;
   const lab = (t, x) => `<label class="small muted" style="display:flex;flex-direction:column;gap:4px">${t}${x}</label>`;
   const mode = p.date_mode === "fixed" ? "fixed" : "rolling";
   const dateInp = (id, k) => `<input type="date" id="${id}" class="num" value="${esc(p[k] || "")}" min="1990-01-01" max="${new Date().toISOString().slice(0, 10)}" style="width:150px">`;
-  const form = `<section class="card" aria-label="백테스트 설정"><div class="row between"><h2>백테스트 설정</h2><span class="small muted">주문·장부와 무관 · 노트북이 계산</span></div>
+  const pc = anPc();
+  const form = `<section class="card${pc ? " an-form" : ""}" aria-label="백테스트 설정"><div class="row between"><h2>백테스트 설정</h2>${pc ? `<button class="btn an-fold" id="an-fold" title="설정 접기 (접으면 왼쪽에 좁은 띠만)" aria-expanded="true">접기 ◀</button>` : `<span class="small muted">주문·장부와 무관 · 노트북이 계산</span>`}</div>
+    ${pc ? AN_NOTE : ""}
     <div class="small muted" style="margin:6px 0 4px">종목 (누르면 고름 · 야후 기호면 아무거나)</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${syms.map((x) => `<button class="chip btchip ${(p.symbols || []).includes(x) ? "on" : ""}" data-btsym="${esc(x)}" aria-pressed="${(p.symbols || []).includes(x)}">${esc(x)}</button>`).join("")}
       <input type="text" id="bt-more" placeholder="다른 종목 (쉼표 — 예: TECL, SPXL, TQQQ_SYN)" value="${esc((S.btForm || {}).more || "")}" style="width:240px"></div>
@@ -5178,11 +5293,16 @@ function viewBacktest(s, d) {
       ${lab("기본공제 $ (비우면 1,852)", inp("bt-taxded", "tax_deduct", "1852", 110))}
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">비교 대상 (비우면 그 종목 보유)<input type="text" id="bt-base" value="${esc(p.baseline || "")}" placeholder="예: QQQ" style="width:120px"></label>
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">매개변수 흔들기 (이름=값,값)<input type="text" id="bt-sweep" value="${esc(p.sweep || "")}" placeholder="예: ph02-vix-level=25,28,32 · ph02-shape=base,lock,half,nospike,peak,all" style="width:280px"></label>
+      <label class="small muted" style="display:flex;flex-direction:column;gap:4px">두 번째 흔들기 (최적화 조합 지도)<input type="text" id="bt-sweep2" value="${esc(p.sweep2 || "")}" placeholder="예: v4-splits=30,40,50 — 위와 같은 전략" style="width:220px"></label>
       ${mode === "fixed" ? "" : `<button class="chip btchip ${p.split_test ? "on" : ""}" id="bt-split" aria-pressed="${!!p.split_test}" title="기간을 앞·뒤 반으로 나눠 순위·우위가 뒤집히면 '불안정' (계산 약 2배)">앞뒤 반 확인</button>`}</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" id="bt-go" ${run || S.busy ? "disabled" : ""}>${run ? "계산 중…" : "돌리기"}</button>
       <button class="btn" id="bt-reset">기본값으로</button>
       <span class="small muted">처음 종목은 야후에서 일봉을 받습니다. 노트북이 느리면 몇 분~수십 분 — 시작일 간격을 늘리면 빨라집니다.</span></div>
   </section>`;
+  const res = btResults(d, b);
+  return pc ? anFrame(b, p, form, res, run) : form + res;
+}
+function btResults(d, b) {
   const lc = (S.cmds || []).find((c) => c.payload && c.payload.backtest);      // 방금 보낸 [돌리기] — 노트북이 받았는지·거절 이유
   const cmdNote = !lc ? "" : lc.status === "pending" ? `<div class="msg">노트북이 받기를 기다리는 중 (20초 안)</div>`
     : lc.status === "failed" ? `<div class="msg bad">❌ ${esc(lc.result || "노트북이 거절했습니다")}</div>` : "";
@@ -5199,7 +5319,7 @@ function viewBacktest(s, d) {
     if (b.status !== "done" && b.prev && b.prev.summary) res += `<section class="card"><div class="row between"><h2>지난 결과</h2><span class="small muted">${btTime(b.prev.finished)}</span></div>
       <div class="small muted" style="margin-bottom:8px">${btSetLine(b.prev.params)}</div>${btTable(b.prev.summary)}</section>`;
   }
-  return form + res;
+  return res;
 }
 function bindBacktest() {
   document.querySelectorAll("[data-btsym]").forEach((x) => x.onclick = () => { const f = btRead(), p = btParams(S.snap && S.snap.detail);
@@ -5214,7 +5334,8 @@ function bindBacktest() {
   const rs = document.getElementById("bt-reset");
   if (rs) rs.onclick = () => { S.btForm = { ...BT_DEF, more: "" }; render(); };
   const go = document.getElementById("bt-go");
-  if (go) go.onclick = () => { const f = btRead(), p = btParams(S.snap && S.snap.detail);
+  anBind();
+  if (go) go.onclick = () => { S.anOpened = null; const f = btRead(), p = btParams(S.snap && S.snap.detail);
     const more = String(f.more || "").toUpperCase().split(/[\s,]+/).filter(Boolean);
     const syms = [...new Set([...(p.symbols || []), ...more])];
     if (!syms.length) { S.msg = { bad: true, text: "종목을 하나 이상 고르세요" }; render(); return; }
@@ -5224,8 +5345,576 @@ function bindBacktest() {
     if (mode === "fixed" && p.end_date && p.end_date <= p.start_date) { S.msg = { bad: true, text: "종료일이 시작일보다 뒤여야 합니다" }; render(); return; }
     const out = { symbols: syms, strategies: p.strategies, split_test: mode === "rolling" && !!p.split_test, date_mode: mode };
     for (const [k] of BT_FIELDS) if (!skip.includes(k)) out[k] = String(p[k] == null ? "" : p[k]).trim();     // 값 검사는 노트북이 (틀리면 이유를 돌려줌) · 다른 방식 칸은 안 보냄
+    if (!out.sweep || /±/.test(out.sweep)) out.sweep2 = "";          // 두 번째 흔들기는 첫 번째(± 아님)와 함께만
     S.btForm = { ...f, symbols: syms, more: "" };
     send("refresh", { backtest: out, brief: "백테스트 돌리기 · " + syms.join(", ") }); };
+}
+// ── W9 분석 화면 공통 틀 (ADR 0086 W9, 명세 research/watchdog/분석화면-명세.md 1절 — 12/17) ──
+// PC(폭 1024 이상)만: 헤더 '분석' + 탭 7개(순서 고정) · 왼쪽 설정 패널 접기(64px 띠, 브라우저 기억) · 모든 탭 맨 아래 재현 정보 줄.
+// 폰은 지금 백테스트 화면 그대로 (2-2 에서 정리). 웹 표시만 — 주문·장부·진행 중 전략 값과 무관.
+const AN_TABS = [["bt", "백테스트"], ["opt", "최적화"], ["wf", "전진분석"], ["of", "과최적화 진단"], ["mc", "몬테카를로"],
+  ["pf", "포트폴리오", "2-3"], ["ed", "전략편집", "2-4"]];      // 포트폴리오·전략편집 = 다음 단계(비활성)
+const AN_NOTE = `<div class="an-note small">예시/시험용 값 — 진행 중 전략 값은 바뀌지 않습니다. 결과를 실제 전략에 쓰려면 단독 결정 + 이중 확인(내 전략 → 수정 제안 → 적용 → 확인)을 거칩니다.</div>`;
+const anPc = () => layout() === "pc" && window.innerWidth >= 1024;
+const anGet = (k, dflt) => { try { const v = localStorage.getItem(k); return v == null ? dflt : v; } catch (e) { return dflt; } };
+const anSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+(function anTheme() { const t = anGet("theme", ""); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; })();
+if (!window.__anResize) { window.__anResize = true; let was = null;
+  window.addEventListener("resize", () => { const now = anPc(); if (was !== null && now !== was && S.tab === "backtest") render(); was = now; }); }
+function anTitle(b) {
+  if (!b || !b.params) return "아직 돌린 결과 없음";
+  const p = b.params, st = (p.strategies || []).map((k) => (BT_STRATS.find((x) => x[0] === k) || [k, k])[1]);
+  return `${(p.symbols || []).join(", ")} · ${st.join(" · ")}${b.finished ? " · " + btTime(b.finished) : ""}`;
+}
+function anShort(p) {
+  const per = p.date_mode === "fixed" ? `${p.start_date || "?"}~${p.end_date || "최근"}` : `${p.years}년 · ${p.step_months}달씩`;
+  return `${(p.symbols || []).join(", ")} · 전략 ${(p.strategies || []).length}개 · $${money(p.capital, 0)} · ${per}`;
+}
+function anHas(b, tab) {        // 이 결과에 그 탭 자료가 있나 (탭 화면은 다음 단계)
+  if (!b) return 0;
+  if (tab === "opt") return (b.opt || []).length || (b.sweep || []).length;
+  if (tab === "wf") return (b.walkforward || []).length;
+  if (tab === "mc") return (b.montecarlo || []).length;
+  if (tab === "of") return ((b.screen && b.screen.rows) || []).filter((r) => (r.overfit || []).length).length;
+  return 0;
+}
+const AN_LATER = {   // 최적화 탭은 12/18 화면이 생겨 뺌
+  wf: ["전진분석", "구간 막대(학습·검증) · 검증 구간만 이어 붙인 평가금 vs 보유 · 구간별 결과 표", "--walk-forward --sweep 이름=값,값"],
+  of: ["과최적화 진단", "종합 판정(통과·주의·실패) · 항목별 판정 표와 쉬운 말 뜻 · 랜덤 기준선 분포 · 민감도 표", "--split-test --sensitivity 이름=값"],
+  mc: ["몬테카를로", "범위 그림(가운데 50%·하위 5%) · 요약 · 헌법 3조 안내 · 최대 낙폭 분포", "--montecarlo"] };
+function anLater(b, tab) {
+  const [t, what, flag] = AN_LATER[tab], n = anHas(b, tab);
+  return `<section class="card" aria-label="${esc(t)}"><h2>${esc(t)}</h2>
+    <div class="empty">이 탭 화면은 다음 단계에서 만듭니다 — ${esc(what)}.</div>
+    <div class="small muted">${n ? `지금 결과에 이 탭 자료가 ${money(n, 0)}줄 있습니다 (화면이 생기면 바로 보임).` : "지금 결과에는 이 탭 자료가 없습니다."}
+      지금은 노트북에서 <code>autotrader backtest … ${esc(flag)}</code> 로 같은 계산을 표로 볼 수 있습니다.</div></section>`;
+}
+function anFrame(b, p, form, res, run) {
+  const live = (S.snap && S.snap.detail && S.snap.detail.backtest) || null;
+  const tab = AN_TABS.some(([k, , st]) => k === S.anTab && !st) ? S.anTab : "bt";
+  const fold = anGet("anFold", "0") === "1";
+  const prog = live && live.status === "running" ? `<span class="an-prog" title="노트북에서 계산 중 — 다른 탭으로 옮겨도 계속"><i class="an-dot"></i>${live.progress != null ? Math.round(Number(live.progress)) + "%" : "계산 중"}</span>` : "";
+  const tabs = AN_TABS.map(([k, l, st]) => st
+    ? `<button class="an-tab" disabled aria-disabled="true" title="다음 단계 (${st})">${esc(l)} <span class="chip an-badge">${st}</span></button>`
+    : `<button class="an-tab" role="tab" data-antab="${k}" aria-selected="${tab === k}">${esc(l)}${k === "bt" ? prog : ""}${k !== "bt" && anHas(b, k) ? ' <i class="an-has" title="이 결과에 자료 있음"></i>' : ""}</button>`).join("");
+  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  const opened = S.anOpened ? `<div class="msg">📂 파일에서 연 결과 — ${esc(S.anOpened.name)} (노트북의 지금 결과가 아님) <button class="btn" id="an-close">닫기</button></div>` : "";
+  const head = `<section class="card an-head" aria-label="분석"><div class="row between" style="align-items:flex-start;gap:12px">
+      <div><h2 style="margin:0">분석</h2><div class="small muted">${esc(anTitle(b))}</div></div>
+      <div class="row" style="gap:6px"><button class="btn" id="an-open" title="저장해 둔 결과 파일(.json)을 열어 봄 — 화면에만">결과 열기</button>
+        <input type="file" id="an-file" accept=".json,application/json" hidden>
+        <button class="btn" id="an-save" ${b && b.status === "done" ? "" : "disabled"} title="지금 보는 결과를 파일(.json)로 내려받기">결과 저장</button>
+        <button class="btn" id="an-dark" aria-pressed="${dark}">${dark ? "밝게" : "다크"}</button></div></div>
+    <nav class="an-tabs" role="tablist" aria-label="분석 탭">${tabs}</nav></section>`;
+  const os = tab === "opt" ? anOptShort(anOptState(b)) + " · " : "";
+  const strip = `<aside class="an-strip card" aria-label="설정 (접힘)"><button class="btn an-unfold" id="an-unfold" title="설정 펼치기" aria-expanded="false">▶</button>
+    <div class="an-vt"><b>${tab === "opt" ? "최적화 설정" : "백테스트 설정"}</b> · ${esc(os + anShort(p))}</div></aside>`;
+  const top = fold ? `<div class="an-sum small"><span class="muted">설정</span> ${esc(os + anShort(p))}
+    <button class="btn" id="an-unfold2">설정 펼치기</button><button class="btn primary" id="an-rerun" ${run || S.busy ? "disabled" : ""}>다시 실행</button></div>` : "";
+  const body = tab === "bt" ? anBt(b, res) : tab === "opt" ? anOpt(b) : anLater(b, tab);
+  const repro = `<div class="an-repro small muted">${esc((b && b.screen && b.screen.repro_line) || (b ? "재현 정보 — 이 결과에는 재현 기록이 없습니다 (12/13 전에 돌린 결과)" : "재현 정보 — 결과가 생기면 자료 날짜 범위·코드 커밋·설정·조합 수·시각을 여기에"))}</div>`;
+  return `${head}${opened}<div class="an-body${fold ? " folded" : ""}">${fold ? strip : ""}<div class="an-side${fold ? " hide" : ""}">${tab === "opt" ? anOptForm(b, run) : ""}${form}</div>
+    <div class="an-main">${top}${body}${repro}</div></div>`;
+}
+function anBind() {
+  document.querySelectorAll("[data-antab]").forEach((x) => x.onclick = () => { S.anTab = x.dataset.antab; render(); });
+  const fold = (v) => { btRead(); anSet("anFold", v ? "1" : "0"); render(); };
+  for (const [id, v] of [["an-fold", true], ["an-unfold", false], ["an-unfold2", false]]) { const el = document.getElementById(id); if (el) el.onclick = () => fold(v); }
+  const rr = document.getElementById("an-rerun"); if (rr) rr.onclick = () => { const go = document.getElementById("bt-go"); if (go) go.click(); };
+  const dk = document.getElementById("an-dark");
+  if (dk) dk.onclick = () => { const t = dk.getAttribute("aria-pressed") === "true" ? "light" : "dark"; document.documentElement.dataset.theme = t; anSet("theme", t); render(); };
+  const sv = document.getElementById("an-save");
+  if (sv) sv.onclick = () => { const b = (S.anOpened && S.anOpened.data) || (S.snap && S.snap.detail && S.snap.detail.backtest); if (!b) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 1)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = `backtest-${String(b.finished || b.started || "result").slice(0, 16).replace(/[^0-9]/g, "")}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
+  const op = document.getElementById("an-open"), fi = document.getElementById("an-file");
+  if (op && fi) { op.onclick = () => fi.click();
+    fi.onchange = () => { const f = fi.files && fi.files[0]; if (!f) return;
+      if (f.size > 30 * 1024 * 1024) { S.msg = { bad: true, text: "파일이 너무 큽니다 (30MB 까지)" }; render(); return; }
+      const rd = new FileReader();
+      rd.onload = () => { try { const j = JSON.parse(String(rd.result)); if (!j || typeof j !== "object" || !("summary" in j || "single" in j)) throw new Error("x");
+        S.anOpened = { name: f.name, data: { ...j, status: j.status || "done" } }; S.anTab = "bt"; S.anRow = null; S.anZoom = null; S.anOptG = null; S.anOptPick = null; }
+        catch (e) { S.msg = { bad: true, text: "백테스트 결과 파일이 아닙니다 (결과 저장으로 받은 .json 만 열 수 있음)" }; } render(); };
+      rd.readAsText(f); }; }
+  const cl = document.getElementById("an-close"); if (cl) cl.onclick = () => { S.anOpened = null; render(); };
+  anBtBind();
+  anOptBind();
+}
+// ── W9 2단계: 백테스트 탭 (명세 2절, 시안 Main — 12/18) ──
+// 경고 칩 줄 · 차트(평가금·주가·낙폭 세 띠 — 한 띠에 눈금 하나, 같은 날짜 축) · 성과 10칸(큰 = 기본 체결, 작은 = 보수 체결) · 아래 목록 탭.
+// 자료: screen.rows(칩·10칸·날짜별 판단·월별) + single(곡선·curve_px·curve_dd·trade_days — 직접 지정 한 구간만). 기준값은 노트북 설정(W4 config/overfit.json)이 정한 칩 판정 그대로 — 화면에서 다시 판정하지 않음.
+const AN_SUB = [["trades", "매매내역"], ["monthly", "월별 수익"], ["streak", "연속 손실"], ["days", "날짜별 판단"], ["data", "자료"]];
+const AN_SER = [["value", "평가금"], ["base", "비교: 보유"], ["price", "주가"], ["avg", "평단"], ["trades", "매매 ▲▼"], ["dd", "낙폭"]];
+const AN_VERD = { pass: ["ok", "✓", "통과"], warn: ["warn", "!", "주의"], fail: ["bad", "✕", "실패"], info: ["", "i", "안내"] };
+const anKey = (r) => r ? r.symbol + "|" + r.strategy : "";
+const anN = (x, n = 0) => x === null || x === undefined || !isFinite(Number(x)) ? "-" : Number(x).toLocaleString("ko-KR", { minimumFractionDigits: n, maximumFractionDigits: n });
+const anP = (x, n = 1) => x === null || x === undefined || !isFinite(Number(x)) ? "-" : signedPct(Number(x) * 100, n);
+const anTag = (t) => String(t || "").split("·").map((x) => x.replace(/^sheet_\d{8}_/, "").replace(/^buy_(\d+)$/, "매수 $1번 줄").replace(/^sell_(\d+)$/, "매도 $1번 줄")
+  .replace(/^vr_buy_(\d+)$/, "VR 매수 $1").replace(/^vr_sell_(\d+)$/, "VR 매도 $1").replace(/^vr_start$/, "VR 첫날").replace(/^hold$/, "한 번에 삼").replace(/^target$/, "목표가")).join(" · ");
+function anRows(b) {
+  const one = {};
+  for (const r of (b && b.single) || []) one[anKey(r)] = r;
+  return ((b && b.screen && b.screen.rows) || []).map((x) => ({ ...x, one: one[anKey(x)] || null }));
+}
+function anPick(rows) {
+  return rows.find((r) => anKey(r) === S.anRow) || rows.find((r) => r.one && r.strategy !== "hold") || rows.find((r) => r.strategy !== "hold") || rows[0];
+}
+function anChips(r) {
+  const cs = r.chips || [];
+  if (!cs.length) return "";
+  return `<div class="an-chips" role="list" aria-label="경고 칩">${cs.map((c) => { const [cl, ic, ko] = AN_VERD[c.verdict] || AN_VERD.info;
+    return `<span class="chip wrap an-chip ${cl}" role="listitem" title="${esc(ko)}"><b aria-hidden="true">${ic}</b> ${esc(c.text)}</span>`; }).join("")}</div>`;
+}
+// 성과 10칸 — screen.metrics 순서 그대로 (이름도 노트북이 정함)
+const AN_FMT = { irr: (v) => anP(v), irr_after_tax: (v) => anP(v), mdd: (v) => anP(v), underwater_months: (v) => v == null ? "-" : anN(v, 1) + "개월",
+  cycles: (v) => v == null ? "-" : anN(v, Number(v) % 1 ? 1 : 0) + "회", win_rate: (v) => v == null ? "-" : anN(v, 1) + "%",
+  payoff: (v) => anN(v, 2), profit_factor: (v) => anN(v, 2), calmar: (v) => anN(v, 2), sharpe: (v) => anN(v, 2) };
+function anPerf(b, r) {
+  const ms = (b.screen && b.screen.metrics) || [], base = r.base || {}, cons = r.cons;
+  const per = r.one ? `${esc(r.one.start)} ~ ${esc(r.one.end)}` : `여러 시작일 — 평균(낙폭·물속은 최악)`;
+  const cells = ms.map(([k, ko]) => { const f = AN_FMT[k] || ((v) => anN(v, 2)), v = base[k];
+    const cl = k === "irr" || k === "irr_after_tax" ? pnlClass(v) : k === "mdd" ? "sell" : "";
+    return `<div class="an-kpi"><div class="small muted">${esc(ko)}</div><div class="an-big num ${cl}">${f(v)}</div>
+      <div class="small muted num">${cons ? "보수 " + f(cons[k]) : "보수 체결 없음"}</div></div>`; }).join("");
+  return `<section class="card" aria-label="성과"><div class="row between"><h2>성과</h2><span class="small muted">${per}</span></div>
+    <div class="an-kpis">${cells}</div>
+    <div class="small muted" style="margin-top:6px">큰 숫자 = 기본 체결 · 작은 숫자 = 보수 체결(갭 날도 지정가, 겨우 닿으면 미체결) · 실전 할인(어림): 연 수익 ×½, 낙폭 ×2~3 · 과거 일봉 근사이며 미래 수익을 보장하지 않습니다.</div></section>`;
+}
+// 차트 눈금
+function anTicks(lo, hi, log) {
+  if (log && lo > 0) { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const m of [1, 2, 5]) { const v = m * Math.pow(10, e); if (v >= lo && v <= hi) out.push(v); }
+    return out.length >= 2 ? out : [lo, hi]; }
+  const st = btNiceStep((hi - lo) * 8 / 4), out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(v);
+  return out;
+}
+function anXTicks(t0, t1) {
+  const out = [], y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear(), span = (t1 - t0) / 864e5;
+  if (span > 700) { for (let y = y0; y <= y1; y++) { const t = Date.UTC(y, 0, 1); if (t >= t0 && t <= t1) out.push([t, String(y)]); } }
+  else { const stepM = span > 240 ? 3 : 1; for (let y = y0; y <= y1; y++) for (let m = 0; m < 12; m += stepM) { const t = Date.UTC(y, m, 1); if (t >= t0 && t <= t1) out.push([t, `${y}-${String(m + 1).padStart(2, "0")}`]); } }
+  return out;
+}
+function anChart(r, rows) {
+  const o = r.one;
+  if (!o || !(o.curve || []).length) return `<section class="card" aria-label="차트"><h2>차트</h2><div class="empty">차트·매매내역·월별 수익·날짜별 판단은 기간 방식 <b>직접 지정</b>(한 구간) 결과에서 나옵니다 — 롤링은 여러 시작일을 돌린 평균이라 한 줄 곡선이 없습니다. 아래 '자료'에 지금 결과 표가 있습니다.</div></section>`;
+  const hide = new Set(S.anHide || []), log = !!S.anLog;
+  const all = o.curve.map(([dt, v], i) => ({ t: Date.parse(dt), d: dt, v: Number(v), px: o.curve_px ? Number(o.curve_px[i]) : null, dd: o.curve_dd ? Number(o.curve_dd[i]) : null }));
+  const z = S.anZoom && S.anZoom.k === anKey(r) ? S.anZoom : null;
+  let pts = z ? all.filter((p) => p.t >= z.t0 && p.t <= z.t1) : all;
+  if (pts.length < 2) pts = all;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const hold = r.strategy !== "hold" ? rows.find((x) => x.symbol === r.symbol && x.strategy === "hold" && x.one) : null;
+  const bpts = hold ? hold.one.curve.map(([dt, v]) => ({ t: Date.parse(dt), v: Number(v) })).filter((p) => p.t >= t0 && p.t <= t1) : [];
+  const td = (o.trade_days || []).map((x, i) => ({ i, t: Date.parse(x[0]), d: x[0], bq: x[1], bpx: x[2], sq: x[3], spx: x[4], avg: x[5], ret: x[6] }));
+  const tdIn = td.filter((x) => x.t >= t0 && x.t <= t1);
+  const W = 1000, L = 72, R = 16, P1 = [10, 200], P2 = [222, 372], P3 = [394, 464], H = 492;
+  const X = (t) => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R);
+  const scale = (lo, hi, [a, bt], lg) => { const ok = lg && lo > 0; const f = ok ? Math.log10 : (v) => v; const l = f(lo), h = f(hi);
+    return (v) => bt - ((ok ? Math.log10(Math.max(v, 1e-9)) : v) - l) / ((h - l) || 1) * (bt - a); };
+  const vs = [...(hide.has("value") ? [] : pts.map((p) => p.v)), ...(hide.has("base") ? [] : bpts.map((p) => p.v))].filter(isFinite);
+  const vlo = vs.length ? Math.min(...vs) : 0, vhi = vs.length ? Math.max(...vs) : 1, Yv = scale(vlo, vhi, P1, log);
+  const avgIn = tdIn.map((x) => x.avg).filter((v) => v != null);
+  const ps = [...pts.map((p) => p.px), ...(hide.has("avg") ? [] : avgIn), ...(hide.has("trades") ? [] : tdIn.flatMap((x) => [x.bpx, x.spx]))].filter((v) => v != null && isFinite(v));
+  const plo = ps.length ? Math.min(...ps) : 0, phi = ps.length ? Math.max(...ps) : 1, Yp = scale(plo, phi, P2, log);
+  const low = o.curve_mdd ? { t: Date.parse(o.curve_mdd[0]), d: o.curve_mdd[0], dd: Number(o.curve_mdd[1]) } : all.reduce((a, p) => p.dd != null && (a == null || p.dd < a.dd) ? p : a, null);
+  const lowIn = low && low.t >= t0 && low.t <= t1;
+  const dlo = Math.min(-0.01, ...pts.map((p) => p.dd).filter((v) => v != null), lowIn ? low.dd : 0), Yd = scale(dlo, 0, P3, false);
+  const line = (arr, Y, k) => arr.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
+  const grid = (lo, hi, Y, [a, bt], fmt, lg) => anTicks(lo, hi, lg).map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="an-grid"/>
+    <text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" class="an-ax" text-anchor="end">${fmt(v)}</text>`).join("");
+  let svg = `<rect x="${L}" y="${P1[0]}" width="${W - L - R}" height="${P3[1] - P1[0]}" fill="transparent"/>`;
+  svg += `<text x="${L}" y="${P1[0] + 12}" class="an-ax an-pl">평가금 $</text>` + grid(vlo, vhi, Yv, P1, (v) => "$" + money(v, 0), log);
+  if (!hide.has("base") && bpts.length > 1) svg += `<path d="${line(bpts, Yv, "v")}" class="an-l-base"/>`;
+  if (!hide.has("value")) svg += `<path d="${line(pts, Yv, "v")}" class="an-l-value"/>`;
+  svg += `<text x="${L}" y="${P2[0] + 12}" class="an-ax an-pl">주가 $</text>` + grid(plo, phi, Yp, P2, (v) => "$" + money(v, v < 10 ? 2 : 0), log);
+  if (!hide.has("price") && pts[0].px != null) svg += `<path d="${line(pts, Yp, "px")}" class="an-l-price"/>`;
+  if (!hide.has("avg") && tdIn.length) {
+    const prev = td.filter((x) => x.t < t0).pop();
+    let cur = prev ? prev.avg : null, d = cur != null ? `M${X(t0).toFixed(1)},${Yp(cur).toFixed(1)}` : "";
+    for (const x of tdIn) { if (cur != null) d += `L${X(x.t).toFixed(1)},${Yp(cur).toFixed(1)}`; cur = x.avg; if (cur != null) d += `M${X(x.t).toFixed(1)},${Yp(cur).toFixed(1)}`; }
+    if (cur != null) d += `L${X(t1).toFixed(1)},${Yp(cur).toFixed(1)}`;
+    if (d) svg += `<path d="${d}" class="an-l-avg"/>`;
+  }
+  if (!hide.has("trades")) {
+    let from = null;
+    for (const x of td) { if (x.bq && from == null) from = x; if (x.t > t1) break;
+      if (x.sq && x.spx != null && x.ret != null && from && x.t >= t0) { const a = x.spx / (1 + x.ret);
+        svg += `<line x1="${X(Math.max(from.t, t0)).toFixed(1)}" y1="${Yp(a).toFixed(1)}" x2="${X(x.t).toFixed(1)}" y2="${Yp(x.spx).toFixed(1)}" class="an-cyc ${x.ret >= 0 ? "up" : "dn"}"/>`; }
+      if (x.sq) from = x.avg == null ? null : x; }
+    for (const x of tdIn) {
+      if (x.bq && x.bpx != null) { const cx = X(x.t), cy = Yp(x.bpx); svg += `<path d="M${cx.toFixed(1)},${(cy - 5).toFixed(1)}l4.5,8h-9z" class="an-mk buy" data-antr="${x.i}"><title>${esc(x.d)} 매수 ${anN(x.bq)}주 $${money(x.bpx)}</title></path>`; }
+      if (x.sq && x.spx != null) { const cx = X(x.t), cy = Yp(x.spx); svg += `<path d="M${cx.toFixed(1)},${(cy + 5).toFixed(1)}l4.5,-8h-9z" class="an-mk sell" data-antr="${x.i}"><title>${esc(x.d)} 매도 ${anN(x.sq)}주 $${money(x.spx)}</title></path>`; }
+    }
+  }
+  svg += `<text x="${L}" y="${P3[0] + 12}" class="an-ax an-pl">낙폭</text>` + grid(dlo, 0, Yd, P3, (v) => Math.abs(v) < 1e-9 ? "0%" : anP(v, 0), false);
+  if (!hide.has("dd") && pts[0].dd != null) {
+    svg += `<path d="${line(pts, Yd, "dd")}L${X(t1).toFixed(1)},${Yd(0).toFixed(1)}L${X(t0).toFixed(1)},${Yd(0).toFixed(1)}Z" class="an-l-dd"/>`;
+    if (lowIn) { const mx = X(low.t), right = mx > (L + W - R) / 2;
+      svg += `<circle cx="${mx.toFixed(1)}" cy="${Yd(low.dd).toFixed(1)}" r="4" class="an-mdd"/>
+      <text x="${(right ? mx - 8 : mx + 8).toFixed(1)}" y="${(Yd(low.dd) + 4).toFixed(1)}" text-anchor="${right ? "end" : "start"}" class="an-ax an-mddt">최대 낙폭 ${anP(low.dd)} · ${esc(low.d)}</text>`; }
+  }
+  svg += anXTicks(t0, t1).map(([t, s]) => `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${P1[0]}" y2="${P3[1]}" class="an-grid v"/><text x="${X(t).toFixed(1)}" y="${H - 8}" class="an-ax" text-anchor="middle">${s}</text>`).join("");
+  svg += `<line id="an-cross" x1="0" x2="0" y1="${P1[0]}" y2="${P3[1]}" class="an-crossl" visibility="hidden"/><rect id="an-sel" x="0" y="${P1[0]}" width="0" height="${P3[1] - P1[0]}" class="an-selr" visibility="hidden"/>`;
+  window.__anChart = { W, L, R, t0, t1, pts, td, days: r.days || [], hold: bpts, label: r.label };
+  const leg = AN_SER.filter(([k]) => k !== "base" || hold).map(([k, l]) => `<button class="chip btchip an-leg ${hide.has(k) ? "" : "on"}" data-anser="${k}" aria-pressed="${!hide.has(k)}"><i class="an-sw ${k}" aria-hidden="true"></i>${esc(l)}</button>`).join("");
+  const cut = td.length >= 1600 && td[td.length - 1].t < Date.parse(o.end) - 40 * 864e5
+    ? `<div class="small warn-t">⚠ 매매한 날 ${anN(td.length)}일까지만 결과에 담겨 ${esc(td[td.length - 1].d)} 뒤 ▲▼·평단은 비어 있습니다 (결과 양 한도).</div>` : "";
+  return `<section class="card" aria-label="차트"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2>차트 <span class="small muted">${esc(r.symbol)} · ${esc(r.label)}</span></h2>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${leg}<button class="chip btchip ${log ? "on" : ""}" id="an-log" aria-pressed="${log}">로그 눈금</button>
+      <button class="btn" id="an-zoomall" ${z ? "" : "disabled"}>전체 보기</button></div></div>
+    <div class="an-chartw"><svg id="an-svg" viewBox="0 0 ${W} ${H}" class="chart an-svg" role="img" aria-label="${esc(r.label)} 평가금·주가·낙폭 차트">${svg}</svg><div id="an-tip" class="an-tip" hidden></div></div>
+    ${cut}<div class="small muted">끌어서 부분 확대 · 두 번 누르면 전체 · ▲매수(빨강) ▼매도(파랑)를 누르면 아래 매매내역의 그 줄로 · 점선 = 평단에서 판 값까지(빨강 이익·파랑 손실, 수수료 빼기 전) · 낙폭 = 시간가중 기준(넣은 돈 효과 뺌)${hold ? " · 비교: 같은 종목 한 번에 사서 보유" : ""}</div></section>`;
+}
+// 그날 판단 — days 는 '판단이 바뀐 날'만: 그 날짜 이하 마지막 줄이 그날 상태
+function anDayAt(days, d) { let lo = 0, hi = days.length - 1, at = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (days[m].date <= d) { at = m; lo = m + 1; } else hi = m - 1; } return at < 0 ? null : days[at]; }
+function anDayChips(x, same) {
+  if (!x) return `<span class="muted">판단 자료 없음</span>`;
+  const st = [x.regime_ko ? `국면 ${esc(x.regime_ko)}${x.regime_src ? ` (${esc(x.regime_src)})` : ""}` : "", x.mult != null ? `배수 ${anN(x.mult, 2)}` : ""].filter(Boolean);
+  const own = same ? [...(x.blocked || []).map((t) => `<span class="chip bad">${esc(t)}</span>`), ...(x.chips || []).filter((c) => c.kind !== "blocked").map((c) => `<span class="chip ${(AN_VERD[c.verdict] || AN_VERD.info)[0]}">${esc(c.text)}</span>`)] : [];
+  return (st.length ? `<span class="chip">${st.join(" · ")}</span>` : "") + own.join("") + (same ? "" : ` <span class="muted">(${esc(x.date)} 판단이 이어짐)</span>`);
+}
+function anTrades(r) {
+  const o = r.one, td = (o && o.trade_days) || [], days = r.days || [];
+  if (!o) return `<div class="empty">매매내역은 직접 지정(한 구간) 결과에서 나옵니다.</div>`;
+  if (!td.length) return o.trade_log && o.trade_log.length ? btTrades(o) : `<div class="empty">매매 없음</div>`;
+  const dd = {}; for (const x of days) dd[x.date] = x;
+  const rowsH = td.map((x, i) => { const dy = dd[x[0]], gap = dy && (dy.chips || []).find((c) => c.kind === "gap"), thin = dy && (dy.blocked || []).find((t) => /겨우 닿아/.test(t));
+    const kind = x[1] && x[3] ? "▲▼ 매수·매도" : x[1] ? "▲ 매수" : "▼ 매도", cl = x[1] && !x[3] ? "buy" : !x[1] && x[3] ? "sell" : "";
+    const px = [x[2] != null ? `$${money(x[2])}` : "", x[4] != null ? `$${money(x[4])}` : ""].filter(Boolean).join(" / ");
+    const q = [x[1] ? anN(x[1]) : "", x[3] ? anN(x[3]) : ""].filter(Boolean).join(" / ");
+    return `<tr id="an-tr-${i}"><td class="r num muted">${i + 1}</td><td class="num">${esc(x[0])}</td><td class="${cl}">${kind}</td><td class="small">${esc(anTag(x[9]))}</td>
+      <td class="r num">${px}</td><td class="r num">${q}</td><td class="r num ${pnlClass(x[6])}">${x[6] == null ? "" : anP(x[6])}</td><td class="r num">${x[5] == null ? "-" : "$" + money(x[5])}</td>
+      <td class="r num">$${money(x[7], 0)}</td><td class="r num sell">${anP(x[8])}</td>
+      <td class="small">${gap ? `<span class="chip warn">갭 체결</span> ${esc(gap.text)}` : ""}${thin ? `<span class="chip warn">겨우 닿음</span> ${esc(thin)} → 보수는 미체결` : ""}</td></tr>`; }).join("");
+  const more = o.trades && td.length >= 1600 ? `<div class="small muted">매매한 날 처음 ${anN(td.length)}일까지 (결과 양 한도) · 전체 매매 ${anN(o.trades)}건</div>` : `<div class="small muted">매매한 날 ${anN(td.length)}일 · 전체 매매 ${anN(o.trades)}건 (같은 날 여러 줄은 합침 — 가격은 수량 가중 평균)</div>`;
+  return `<div class="scroll an-list"><table class="tbl small"><thead><tr><th class="r">번호</th><th>날짜</th><th>구분</th><th>줄</th><th class="r">가격 (산/판)</th><th class="r">수량 (산/판)</th>
+    <th class="r">판 수익률</th><th class="r">그날 끝 평단</th><th class="r">평가금</th><th class="r">낙폭</th><th>기본 vs 보수</th></tr></thead><tbody>${rowsH}</tbody></table></div>${more}
+    <div class="small muted">판 수익률 = 그날 전 평단 대비 판 값 (수수료 빼기 전) · 기본 vs 보수 = 갭 상승 날 시가 체결(기본) / 지정가 체결(보수), 겨우 닿은 날은 보수 체결에서 뺌.</div>`;
+}
+function anMonthly(r) {
+  const m = (r.monthly || (r.one && r.one.monthly) || []).filter((x) => x && x[1] != null);
+  if (!m.length) return `<div class="empty">월별 수익은 직접 지정(한 구간) 결과에서 나옵니다.</div>`;
+  const by = {}; for (const [ym, v] of m) by[ym] = Number(v);
+  const ys = [...new Set(m.map(([ym]) => ym.slice(0, 4)))].sort(), cap = Math.max(0.05, ...m.map(([, v]) => Math.abs(Number(v))));
+  const cell = (v, t) => v == null ? `<td></td>` : `<td class="r num an-hm" style="--a:${Math.round(Math.min(1, Math.abs(v) / cap) * 60 + 8)}%" data-s="${v > 0 ? "u" : v < 0 ? "d" : "z"}" title="${esc(t)} ${anP(v)}">${Math.abs(v) < 0.005 ? "0" : (v > 0 ? "+" : "−") + anN(Math.abs(v) * 100, 0)}</td>`;
+  return `<div class="scroll"><table class="tbl small an-heat"><thead><tr><th>연도</th>${[...Array(12)].map((_, i) => `<th class="r">${i + 1}월</th>`).join("")}<th class="r">한 해</th></tr></thead><tbody>
+    ${ys.map((y) => { let g = 1, any = false; const cs = [...Array(12)].map((_, i) => { const k = `${y}-${String(i + 1).padStart(2, "0")}`, v = by[k]; if (v != null) { g *= 1 + v; any = true; } return cell(v, k); }).join("");
+      return `<tr><th>${y}</th>${cs}<td class="r num ${pnlClass(g - 1)}"><b>${any ? anP(g - 1, 0) : ""}</b></td></tr>`; }).join("")}</tbody></table></div>
+    <div class="small muted">빨강 이익 · 파랑 손실 (%, 시간가중 — 넣은 돈 효과 뺌) · 진할수록 큼. '손실이 몰리나'는 연속 손실 탭.</div>`;
+}
+// 손실이 몰리나: 손실 달 연속 횟수 실제 vs 무작위(달마다 독립, 손실 확률 = 손실 달 비율) 기대
+function anStreakData(r) {
+  const m = (r.monthly || (r.one && r.one.monthly) || []).filter((x) => x && x[1] != null).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const n = m.length; if (n < 3) return null;
+  const loss = m.map(([, v]) => Number(v) < 0), p = loss.filter(Boolean).length / n, runs = {};
+  let k = 0; for (let i = 0; i <= n; i++) { if (i < n && loss[i]) k++; else if (k) { runs[k] = (runs[k] || 0) + 1; k = 0; } }
+  const ex = (L) => L > n ? 0 : L === n ? Math.pow(p, n) : 2 * Math.pow(p, L) * (1 - p) + (n - L - 1) * Math.pow(p, L) * Math.pow(1 - p, 2);
+  const act = (a, b) => Object.entries(runs).filter(([L]) => +L >= a && +L <= b).reduce((s, [, c]) => s + c, 0);
+  const exp = (a, b) => { let s = 0; for (let L = a; L <= Math.min(b, n); L++) s += ex(L); return s; };
+  const longest = Math.max(0, ...Object.keys(runs).map(Number));
+  return { n, p, longest, rows: [["1달", act(1, 1), exp(1, 1)], ["2달", act(2, 2), exp(2, 2)], ["3달 이상", act(3, 1e9), exp(3, 1e9)]] };
+}
+function anStreak(r) {
+  const s = anStreakData(r);
+  if (!s) return `<div class="empty">연속 손실은 직접 지정(한 구간) 결과의 월별 수익에서 셉니다 (3달 이상 필요).</div>`;
+  const [, a3, e3] = s.rows[2];
+  const say = a3 > e3 ? "3달 이상 연속 손실이 무작위 기대보다 많음 — 손실이 몰리는 편" : a3 < e3 ? "3달 이상 연속 손실이 무작위 기대보다 적음 — 손실이 흩어지는 편" : "무작위 기대와 같음";
+  return `<h3 style="margin:0 0 6px">손실이 몰리나</h3><div class="small muted" style="margin-bottom:6px">손실 달이 연달아 나온 횟수를 '달마다 따로 정해지는 무작위라면 기대되는 횟수'와 비교 (손실 달 ${anN(s.p * s.n)} / ${anN(s.n)}달)</div>
+    <table class="tbl small" style="max-width:420px"><thead><tr><th>연속 손실 달</th><th class="r">실제</th><th class="r">무작위 기대</th></tr></thead><tbody>
+    ${s.rows.map(([l, a, e]) => `<tr><td>${l}</td><td class="r num"><b>${anN(a)}</b></td><td class="r num">${anN(e, 1)}</td></tr>`).join("")}</tbody></table>
+    <div class="small" style="margin-top:6px">${say} · 가장 긴 연속 손실 ${anN(s.longest)}달</div>`;
+}
+function anDays(r) {
+  const ds = r.days || [];
+  if (!ds.length) return `<div class="empty">날짜별 판단은 직접 지정(한 구간) 결과에서 나옵니다.</div>`;
+  return `<div class="scroll an-list"><table class="tbl small"><thead><tr><th>날짜</th><th>국면</th><th>판단 자료</th><th class="r">배수</th><th class="r">매수·매도</th><th>막힌 줄</th><th>그날 일</th></tr></thead><tbody>
+    ${ds.map((x) => `<tr><td class="num">${esc(x.date)}</td><td>${esc(x.regime_ko || "-")}</td><td class="small muted">${esc(x.regime_src || "")}</td><td class="r num">${x.mult == null ? "-" : anN(x.mult, 2)}</td>
+      <td class="r num">${anN(x.buys)} · ${anN(x.sells)}</td><td class="small">${(x.blocked || []).map(esc).join("<br>")}</td>
+      <td class="small">${(x.chips || []).filter((c) => c.kind !== "blocked").map((c) => `<span class="chip ${(AN_VERD[c.verdict] || AN_VERD.info)[0]}">${esc(c.text)}</span>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>
+    <div class="small muted">판단이 바뀐 날만 (첫날 · 국면·배수·잠금·VIX·신용·자료 부족이 바뀐 날 · 현금 부족·규칙·보수 체결·갭이 있던 날) — 그 사이 날은 앞 줄이 이어진 것. 매매만 한 날은 매매내역에.</div>`;
+}
+// 엑셀로 저장 = 지금 아래 탭을 CSV(UTF-8 BOM — 엑셀에서 한글 그대로)
+function anCsv(b, r, sub) {
+  const o = r.one || {};
+  if (sub === "trades") return [["날짜", "산 수량", "산 평균가", "판 수량", "판 평균가", "그날 끝 평단", "판 수익률", "평가금", "낙폭", "줄"], ...(o.trade_days || []).map((x) => [...x.slice(0, 9), anTag(x[9])])];
+  if (sub === "monthly") return [["달", "수익률"], ...((r.monthly || o.monthly || []))];
+  if (sub === "streak") { const s = anStreakData(r); return s ? [["연속 손실 달", "실제", "무작위 기대"], ...s.rows.map(([l, a, e]) => [l, a, e.toFixed(2)])] : []; }
+  if (sub === "days") return [["날짜", "국면", "판단 자료", "배수", "매수", "매도", "막힌 줄", "그날 일"], ...(r.days || []).map((x) => [x.date, x.regime_ko || "", x.regime_src || "", x.mult == null ? "" : x.mult, x.buys, x.sells, (x.blocked || []).join(" / "), (x.chips || []).map((c) => c.text).join(" / ")])];
+  const ms = (b.screen && b.screen.metrics) || [];
+  return [["종목", "전략", "체결", ...ms.map(([, ko]) => ko)], ...anRows(b).flatMap((x) => [[x.symbol, x.label, "기본", ...ms.map(([k]) => (x.base || {})[k] ?? "")], ...(x.cons ? [[x.symbol, x.label, "보수", ...ms.map(([k]) => x.cons[k] ?? "")]] : [])])];
+}
+function anBt(b, res) {
+  const rows = anRows(b);
+  if (!b || b.status !== "done" || !rows.length) return res;           // 계산 중·실패·예전(12/13 전) 결과 = 지금 화면 그대로
+  const r = anPick(rows), sub0 = AN_SUB.some(([k]) => k === S.anSub) ? S.anSub : "trades", sub = r.one ? sub0 : "data";
+  const pick = rows.length > 1 ? `<div class="row an-rowpick" style="gap:6px;flex-wrap:wrap" role="group" aria-label="볼 결과">${rows.map((x) => `<button class="chip btchip ${anKey(x) === anKey(r) ? "on" : ""}" data-anrow="${esc(anKey(x))}" aria-pressed="${anKey(x) === anKey(r)}">${esc(x.symbol)} · ${esc(x.label)}${btCmpChip(x)}</button>`).join("")}</div>` : "";
+  const tabs = AN_SUB.map(([k, l]) => { const off = !r.one && k !== "data";
+    return `<button class="an-tab an-subtab" role="tab" data-ansub="${k}" aria-selected="${sub === k}" ${off ? "disabled" : ""}>${esc(l)}${k === "trades" && r.one && r.one.trade_days ? ` <span class="small muted">${anN(r.one.trade_days.length)}</span>` : ""}</button>`; }).join("");
+  const body = sub === "trades" ? anTrades(r) : sub === "monthly" ? anMonthly(r) : sub === "streak" ? anStreak(r) : sub === "days" ? anDays(r) : "";
+  const low = `<section class="card" aria-label="목록"><div class="row between" style="flex-wrap:wrap;gap:8px"><nav class="an-tabs an-subtabs" role="tablist" aria-label="아래 목록">${tabs}</nav>
+      <button class="btn" id="an-csv" title="지금 탭을 엑셀에서 열리는 파일(.csv)로">엑셀로 저장</button></div>${body ? `<div style="margin-top:10px">${body}</div>` : ""}</section>`;
+  return `${pick}${anChips(r)}${anChart(r, rows)}${anPerf(b, r)}${low}${sub === "data" ? res : ""}`;
+}
+function anBtBind() {
+  document.querySelectorAll("[data-anrow]").forEach((x) => x.onclick = () => { S.anRow = x.dataset.anrow; S.anZoom = null; render(); });
+  document.querySelectorAll("[data-ansub]").forEach((x) => x.onclick = () => { S.anSub = x.dataset.ansub; render(); });
+  document.querySelectorAll("[data-anser]").forEach((x) => x.onclick = () => { const h = new Set(S.anHide || []), k = x.dataset.anser; h.has(k) ? h.delete(k) : h.add(k); S.anHide = [...h]; render(); });
+  const lg = document.getElementById("an-log"); if (lg) lg.onclick = () => { S.anLog = !S.anLog; render(); };
+  const za = document.getElementById("an-zoomall"); if (za) za.onclick = () => { S.anZoom = null; render(); };
+  const cv = document.getElementById("an-csv");
+  if (cv) cv.onclick = () => { const b = (S.anOpened && S.anOpened.data) || (S.snap && S.snap.detail && S.snap.detail.backtest); if (!b) return;
+    const rows = anRows(b), r = anPick(rows); if (!r) return;
+    const sub = r.one && AN_SUB.some(([k]) => k === S.anSub) ? S.anSub : r.one ? "trades" : "data";
+    const q = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const txt = "\ufeff" + anCsv(b, r, sub).map((row) => row.map(q).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `${r.symbol}-${r.strategy}-${sub}.csv`.replace(/[^\w.-]/g, "_");
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
+  document.querySelectorAll("[data-antr]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); S.anSub = "trades"; S.anFocus = Number(x.dataset.antr); render(); });
+  if (S.anFocus != null) { const tr = document.getElementById("an-tr-" + S.anFocus); S.anFocus = null;
+    if (tr) { tr.classList.add("an-hit"); tr.scrollIntoView({ block: "center" }); } }
+  const svg = document.getElementById("an-svg"), tip = document.getElementById("an-tip"), C = window.__anChart;
+  if (!svg || !tip || !C) return;
+  const cross = document.getElementById("an-cross"), sel = document.getElementById("an-sel");
+  const toX = (ev) => { const bx = svg.getBoundingClientRect(); return (ev.clientX - bx.left) / bx.width * C.W; };
+  const toT = (x) => C.t0 + (Math.min(Math.max(x, C.L), C.W - C.R) - C.L) / (C.W - C.L - C.R) * (C.t1 - C.t0);
+  let down = null;
+  svg.onmousemove = (ev) => { const x = toX(ev), t = toT(x);
+    if (down != null) { const a = Math.min(down, x), w = Math.abs(x - down); sel.setAttribute("x", a.toFixed(1)); sel.setAttribute("width", w.toFixed(1)); sel.setAttribute("visibility", "visible"); }
+    let p = C.pts[0]; for (const q of C.pts) { if (Math.abs(q.t - t) < Math.abs(p.t - t)) p = q; }
+    const xp = C.L + (p.t - C.t0) / ((C.t1 - C.t0) || 1) * (C.W - C.L - C.R);
+    cross.setAttribute("x1", xp.toFixed(1)); cross.setAttribute("x2", xp.toFixed(1)); cross.setAttribute("visibility", "visible");
+    let av = null, tr = null; for (const y of C.td) { if (y.t > p.t) break; av = y.avg; if (y.d === p.d) tr = y; }
+    const dy = anDayAt(C.days, p.d), h = C.hold.find((q) => q.t === p.t);
+    tip.innerHTML = `<b>${esc(p.d)}</b>${tr ? ` · ${tr.bq ? `<span class="buy">▲ ${anN(tr.bq)}주</span> ` : ""}${tr.sq ? `<span class="sell">▼ ${anN(tr.sq)}주</span>` : ""}` : ""}
+      <div class="an-tipg"><span>종가</span><b class="num">${p.px == null ? "-" : "$" + money(p.px)}</b><span>평단</span><b class="num">${av == null ? "-" : "$" + money(av)}</b>
+      <span>평가금</span><b class="num">$${money(p.v, 0)}</b>${h ? `<span>보유 비교</span><b class="num">$${money(h.v, 0)}</b>` : ""}<span>낙폭</span><b class="num sell">${anP(p.dd)}</b></div>
+      <div class="small muted" style="margin-top:4px">그날 판단</div><div class="an-tipc">${anDayChips(dy, dy && dy.date === p.d)}</div>`;
+    tip.hidden = false; const wr = svg.parentNode.getBoundingClientRect(), px = ev.clientX - wr.left;
+    tip.style.left = (px > wr.width * 0.6 ? px - tip.offsetWidth - 14 : px + 14) + "px"; tip.style.top = Math.max(0, ev.clientY - wr.top - 20) + "px"; };
+  svg.onmouseleave = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); if (down != null) { down = null; sel.setAttribute("visibility", "hidden"); } };
+  svg.onmousedown = (ev) => { if (ev.button !== 0 || ev.target.closest("[data-antr]")) return; down = toX(ev); ev.preventDefault(); };
+  svg.onmouseup = (ev) => { if (down == null) return; const x = toX(ev), a = Math.min(down, x), w = Math.abs(x - down); down = null; sel.setAttribute("visibility", "hidden");
+    if (w < 8) return; const t0 = toT(a), t1 = toT(a + w); if (t1 - t0 < 5 * 864e5) return;
+    const b = (S.anOpened && S.anOpened.data) || (S.snap && S.snap.detail && S.snap.detail.backtest), r = anPick(anRows(b));
+    S.anZoom = { k: anKey(r), t0, t1 }; render(); };
+  svg.ondblclick = () => { if (S.anZoom) { S.anZoom = null; render(); } };
+}
+// ── W9 최적화 탭 (명세 3절 · 시안 Optimize — 12/18) ──
+// 노트북이 두 이름 조합마다 연 수익률·최대 낙폭·칼마·표본을 계산(b.opt, `--sweep` + `--sweep2`) → 기준·낙폭 한도·방식·이웃 범위·최소 표본은
+// 화면에서 바로 바꿔 봄 (다시 돌리지 않음). 최소 표본 기본값·튀는 한 점 기준은 결과에 실린 설정값(config/overfit.json min_cycles · 흔들기 뾰족 기준) — 화면에 숫자를 박지 않음.
+// 웹에서 돌릴 수 있는 이름 = 백테스트 설정 칸이 있는 것 (추천 값을 그 칸에 넣어 백테스트를 열 수 있게). [이름, 화면 이름, 전략, 설정 칸, 기본 시작·끝·간격(예시)]
+const AN_OPT_P = [["v4-target", "8Buy 목표 %", "v4", "v4_target", [5, 20, 1]], ["v4-splits", "8Buy 분할 수", "v4", "v4_splits", [20, 60, 5]],
+  ["vr-start", "VR 첫날 주식 %", "vr", "vr_start", [30, 70, 10]], ["vr-g", "VR G", "vr", "vr_g", [5, 20, 5]], ["vr-band", "VR 밴드 %", "vr", "vr_band", [5, 25, 5]],
+  ["vr-pool-limit", "VR Pool 한도 %", "vr", "vr_pool_limit", [30, 70, 10]], ["va-r", "VA r (달)", "va", "va_r", [0.005, 0.02, 0.005]],
+  ["va-g", "VA g (달)", "va", "va_g", [0.0025, 0.01, 0.0025]]];
+const AN_OPT_CRIT = [["irr", "연 수익률"], ["irr_mdd", "수익+낙폭"], ["calmar", "칼마"]];
+const AN_OPT_CELL = [["irr", "연 수익률"], ["mdd", "최대 낙폭"], ["calmar", "칼마"]];
+const AN_OPT_MAX = 144, AN_OPT_N = 16;           // 노트북 한도와 같음 (runner.SWEEP2_MAX · SWEEP2_MAX_N) — 넘으면 노트북도 거절
+const anOptP = (n) => AN_OPT_P.find((x) => x[0] === n) || null;
+function anOptVals(s, e, t) {      // 시작·끝·간격 → 값 목록 (간격 소수 자리로 반올림) · 이상하거나 16개 넘으면 null
+  s = Number(s); e = Number(e); t = Number(t);
+  if (![s, e, t].every((x) => isFinite(x)) || t <= 0 || e < s) return null;
+  const dec = Math.min(6, Math.max(...[s, t].map((x) => (String(x).split(".")[1] || "").length)));
+  const out = [];
+  for (let k = 0; k <= AN_OPT_N; k++) { const v = +(s + k * t).toFixed(dec); if (v > e + 1e-9) break; out.push(v); }
+  return out.length > AN_OPT_N ? null : out;
+}
+function anOptState(b) {
+  if (S.anOpt) return S.anOpt;
+  const p = (b && b.params) || {};
+  const pr = (sw) => { const m = String(sw || "").match(/^([a-z0-9-]+)=([^±]+)$/); if (!m || !anOptP(m[1])) return null;
+    const v = m[2].split(",").map(Number).filter((x) => isFinite(x)); return v.length > 1 ? [m[1], v[0], v[v.length - 1], +(v[1] - v[0]).toFixed(6)] : null; };
+  const a = pr(p.sweep) || ["v4-target", ...anOptP("v4-target")[4]];
+  let c = pr(p.sweep2);
+  if (!c || anOptP(c[0])[2] !== anOptP(a[0])[2] || c[0] === a[0]) { const q = AN_OPT_P.find((x) => x[2] === anOptP(a[0])[2] && x[0] !== a[0]); c = q ? [q[0], ...q[4]] : ["", "", "", ""]; }
+  S.anOpt = { n1: a[0], s1: a[1], e1: a[2], t1: a[3], n2: c[0], s2: c[1], e2: c[2], t2: c[3],
+    crit: "irr_mdd", mdd: "", method: "nb", rad: 1, min: "", cell: "irr" };
+  return S.anOpt;
+}
+function anOptCount(o) {
+  const v1 = anOptVals(o.s1, o.e1, o.t1), v2 = o.n2 ? anOptVals(o.s2, o.e2, o.t2) : [null];
+  if (!v1 || !v2) return { ok: false, text: `값을 확인하세요 — 시작 ≤ 끝 · 간격 > 0 · 한 이름 ${AN_OPT_N}개까지`, v1, v2 };
+  const n = v1.length * v2.length, two = !!o.n2;
+  const bad = v1.length < 2 || (two && v2.length < 2) ? "값이 2개 이상 되게" : n > AN_OPT_MAX ? `${AN_OPT_MAX}개까지` : !two && v1.length > 7 ? "한 이름만 흔들 때는 7개까지 — 두 번째 이름을 고르거나 간격을 넓히세요" : "";
+  return { ok: !bad, text: `${v1.length}${two ? " × " + v2.length : ""} = ${anN(n)}개 조합${bad ? " — " + bad : ""}`, v1, v2 };
+}
+function anOptShort(o) {
+  const nm = (n) => (anOptP(n) || [n, n])[1];
+  return `${nm(o.n1)} ${o.s1}~${o.e1}/${o.t1}${o.n2 ? ` × ${nm(o.n2)} ${o.s2}~${o.e2}/${o.t2}` : ""} · ${(AN_OPT_CRIT.find((x) => x[0] === o.crit) || ["", ""])[1]} · ${o.method === "one" ? "최고 한 점" : `이웃 평균 ±${o.rad}칸`}`;
+}
+function anOptForm(b, run) {
+  const o = anOptState(b), st = (anOptP(o.n1) || [])[2], g = anOptGrid(b), cnt = anOptCount(o);
+  const lab = (t, x) => `<label class="small muted" style="display:flex;flex-direction:column;gap:4px">${t}${x}</label>`;
+  const num = (id, v, w = 52) => `<input type="text" inputmode="decimal" class="num" id="${id}" value="${esc(v == null ? "" : String(v))}" style="width:${w}px">`;
+  const opts = (list, cur) => list.map(([k, l]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const row = (i, sel) => `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">${lab(i === 1 ? "① 가로" : "② 세로", `<select id="an-o-n${i}">${sel}</select>`)}
+    ${i === 2 && !o.n2 ? "" : lab("시작", num(`an-o-s${i}`, o["s" + i])) + lab("끝", num(`an-o-e${i}`, o["e" + i])) + lab("간격", num(`an-o-t${i}`, o["t" + i]))}</div>`;
+  const chips = (key, list) => `<div class="row" style="gap:6px;flex-wrap:wrap">${list.map(([k, l]) => { const on = String(o[key]) === String(k);
+    return `<button class="chip btchip ${on ? "on" : ""}" data-anopt="${key}" data-v="${k}" aria-pressed="${on}">${esc(l)}</button>`; }).join("")}</div>`;
+  const dmin = g && g.min_sample != null ? anN(g.min_sample) : "설정값";
+  return `<section class="card an-form" aria-label="최적화 설정"><h2>최적화 설정</h2>
+    <div class="small muted" style="margin:4px 0">흔들 매개변수 — 같은 전략의 두 값 (종목·기간·나머지 값은 아래 백테스트 설정 그대로)</div>
+    ${row(1, opts(AN_OPT_P.map((x) => [x[0], x[1]]), o.n1))}
+    ${row(2, `<option value="" ${o.n2 ? "" : "selected"}>없음 — 한 줄만</option>` + opts(AN_OPT_P.filter((x) => x[2] === st && x[0] !== o.n1).map((x) => [x[0], x[1]]), o.n2))}
+    <div class="small ${cnt.ok ? "" : "warn-t"}" id="an-o-cnt" style="margin:8px 0 2px">${esc(cnt.text)}</div>
+    <div class="small muted" style="margin:12px 0 4px">고르는 방법 — 결과를 다시 돌리지 않고 바로 바뀜</div>
+    <div class="small muted" style="margin:6px 0 3px">기준</div>${chips("crit", AN_OPT_CRIT)}
+    <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px">${lab("낙폭 한도 % (이보다 깊으면 탈락 · 비우면 없음)", num("an-o-mdd", o.mdd, 90))}
+      ${lab(`최소 표본 (비우면 ${esc(dmin)} — 과최적화 점검 설정)`, num("an-o-min", o.min, 90))}</div>
+    <div class="small muted" style="margin:8px 0 3px">방식</div>${chips("method", [["one", "최고 한 점"], ["nb", "이웃 평균"]])}
+    ${o.method === "nb" ? `<div class="small muted" style="margin:8px 0 3px">이웃 범위</div>${chips("rad", [[1, "±1칸"], [2, "±2칸"]])}` : ""}
+    <div class="an-note small" style="margin-top:10px">여기서 고른 값은 제안입니다. 진행 중 전략에 쓰려면 단독 결정 + 이중 확인을 거칩니다.</div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="an-o-go" ${run || S.busy || !cnt.ok ? "disabled" : ""}>${run ? "계산 중…" : "최적화 실행"}</button>
+      <button class="btn" id="an-o-of" ${g && anOptCalc(g, o).rec ? "" : "disabled"} title="추천 값 가운데로 ±10·20% 민감도 + 앞뒤 반 설정을 넣고 과최적화 진단 탭으로">결과를 과최적화 진단으로</button></div>
+    <div class="small muted" style="margin-top:6px">조합이 많으면 오래 걸립니다 (조합 수 × 종목 × 시작일 수). 처음엔 간격을 넓게.</div></section>`;
+}
+function anOptGrid(b) { const gs = (b && b.opt) || []; return gs.find((g) => `${g.symbol}|${g.strategy}` === S.anOptG) || gs[0] || null; }
+function anOptCalc(g, o) {
+  const min = o.min !== "" && o.min != null && isFinite(Number(o.min)) ? Number(o.min) : Number(g.min_sample || 0);
+  const lim = o.mdd !== "" && o.mdd != null && isFinite(Number(o.mdd)) && Number(o.mdd) !== 0 ? Math.abs(Number(o.mdd)) / 100 : null;
+  const sc = (c) => !c ? null : o.crit === "calmar" ? c.calmar : o.crit === "irr_mdd" ? (c.irr == null || c.mdd == null ? null : c.irr + c.mdd) : c.irr;
+  const H = g.cells.length, W = g.x.values.length, rad = o.method === "one" ? 1 : Number(o.rad) || 1;
+  const at = (i, j) => (g.cells[i] || [])[j] || null;
+  const why = (c) => !c ? "결과 없음" : sc(c) == null ? "값 없음"
+    : min > 0 && c.sample != null && c.sample < min ? `${c.what || "표본"} ${anN(c.sample, 1)}번 < ${anN(min)}`
+    : lim != null && c.mdd != null && c.mdd < -lim ? `최대 낙폭 ${anP(c.mdd)} — 한도 −${anN(lim * 100)}%보다 깊음` : "";
+  const ex = g.cells.map((r, i) => r.map((c, j) => why(at(i, j))));
+  const avg = (i, j, f, self) => { let s = 0, n = 0;
+    for (let a = i - rad; a <= i + rad; a++) for (let d = j - rad; d <= j + rad; d++) {
+      if (a < 0 || d < 0 || a >= H || d >= W || ex[a][d] || (!self && a === i && d === j)) continue;
+      const v = f(at(a, d)); if (v == null) continue; s += v; n++; }
+    return n ? s / n : null; };
+  const list = [];
+  for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) if (!ex[i][j]) {
+    const c = at(i, j); list.push({ i, j, c, s: sc(c), nb: avg(i, j, sc, true), nbIrr: avg(i, j, (x) => x && x.irr, false) }); }
+  const top = (k) => list.reduce((m, x) => x[k] != null && (!m || x[k] > m[k]) ? x : m, null);
+  const best1 = top("s"), bestN = top("nb");
+  const spiky = !!(best1 && best1.c.irr != null && best1.nbIrr != null && g.spike_min != null && best1.c.irr - best1.nbIrr > g.spike_min);
+  const nOut = { sample: 0, mdd: 0, none: 0 };
+  for (const r of ex) for (const w of r) if (w) nOut[/한도/.test(w) ? "mdd" : /번 </.test(w) ? "sample" : "none"]++;
+  return { list, ex, best1, bestN, rec: o.method === "one" ? best1 : bestN, spiky, nOut, min, lim, sc, at, rank: o.method === "one" ? "s" : "nb" };
+}
+const anOptV = (ax, i) => ax ? esc(String(ax.values[i])) : "";
+const anOptAt = (g, x) => x ? `${esc(g.x.ko)} ${anOptV(g.x, x.j)}${g.y ? ` · ${esc(g.y.ko)} ${anOptV(g.y, x.i)}` : ""}` : "-";
+function anOpt(b) {
+  if (!b) return `<section class="card"><div class="empty">아직 돌린 결과가 없습니다 — 왼쪽 최적화 설정에서 흔들 매개변수를 고르고 [최적화 실행].</div></section>`;
+  if (b.status === "running") return `<section class="card"><div class="empty">⏳ 노트북에서 계산 중 — 끝나면 조합 지도가 여기에 나옵니다 (다른 탭으로 옮겨도 계속).</div></section>`;
+  const gs = b.opt || [];
+  if (!gs.length) return `<section class="card" aria-label="최적화"><h2>최적화</h2><div class="empty">이 결과에는 조합 지도가 없습니다 — 왼쪽 최적화 설정에서 흔들 매개변수(둘 또는 하나)를 고르고 [최적화 실행].</div>
+    ${(b.sweep || []).length ? `<div class="small muted">12/18 전에 돌린 매개변수 흔들기 결과는 백테스트 탭 → 자료 표에 있습니다.</div>` : ""}</section>`;
+  const g = anOptGrid(b), o = anOptState(b), R = anOptCalc(g, o);
+  const pick = gs.length > 1 ? `<div class="row an-rows" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${gs.map((x) => { const k = `${x.symbol}|${x.strategy}`, on = k === `${g.symbol}|${g.strategy}`;
+    return `<button class="chip btchip ${on ? "on" : ""}" data-anoptg="${esc(k)}" aria-pressed="${on}">${esc(x.symbol)} · ${esc(x.label)}</button>`; }).join("")}</div>` : "";
+  const W = g.x.values.length, H = g.cells.length, all = W * H;
+  const chip = (k, t) => `<span class="chip an-chip ${k}">${t}</span>`;
+  const chipsH = [chip("ok", `${anN(g.combos)}개 조합${g.combos < all ? ` / ${anN(all)}` : " 모두"} 시험`),
+    R.spiky && R.best1 !== R.bestN ? chip("warn", `최고 한 점(${anOptAt(g, R.best1)})이 주변보다 튐 — 이웃 평균 쪽 권장`) : "",
+    R.nOut.sample ? chip("warn", `${esc((g.cells.flat().find((c) => c && c.what) || {}).what || "표본")} ${anN(R.min)}번 미만 조합 ${anN(R.nOut.sample)}개 제외`) : "",
+    R.nOut.mdd ? chip("warn", `낙폭 한도 −${anN(R.lim * 100)}% 넘는 조합 ${anN(R.nOut.mdd)}개 제외`) : "",
+    !R.list.length ? chip("bad", "고를 수 있는 조합이 없습니다 — 최소 표본·낙폭 한도를 낮춰 보세요") : ""].join("");
+  // 색 = 이 지도 안에서 상대 — 가운데(중앙값)보다 좋으면 빨강, 나쁘면 파랑 (수익+낙폭처럼 모두 음수여도 구분되게)
+  const ss = R.list.map((x) => x.s).filter((v) => v != null).sort((p, q) => p - q);
+  const mid = ss.length ? ss[Math.floor(ss.length / 2)] : 0, cap = Math.max(1e-9, ...ss.map((v) => Math.abs(v - mid)));
+  const r0 = (v) => v == null ? "-" : Math.round(v * 100) === 0 ? "0" : anN(v * 100);       // '−0' 대신 0
+  const cellTxt = (c) => o.cell === "mdd" ? r0(c.mdd) : o.cell === "calmar" ? anN(c.calmar, 2) : r0(c.irr);
+  const now = (ax, i) => ax && ax.now != null && Number(ax.now) === Number(ax.values[i]);
+  const td = (i, j) => {
+    const c = R.at(i, j), w = R.ex[i][j], x = R.list.find((q) => q.i === i && q.j === j);
+    if (!c) return `<td class="an-oc out" title="결과 없음">·</td>`;
+    const cls = ["an-oc", w ? "out" : "", R.best1 && R.best1.i === i && R.best1.j === j ? "best" : "", R.bestN && R.bestN.i === i && R.bestN.j === j && o.method === "nb" ? "nbest" : "",
+      now(g.x, j) && (!g.y || now(g.y, i)) ? "now" : "", S.anOptPick === `${i},${j}` ? "pick" : ""].filter(Boolean).join(" ");
+    const s = x ? x.s : null, dv = s == null ? 0 : s - mid, a = s == null ? 0 : Math.round(Math.min(1, Math.abs(dv) / cap) * 55 + 6);
+    const tip = `${g.x.ko} ${g.x.values[j]}${g.y ? ` · ${g.y.ko} ${g.y.values[i]}` : ""}\n연 수익률 ${anP(c.irr)} · 최대 낙폭 ${anP(c.mdd)} · 칼마 ${anN(c.calmar, 2)} · 샤프 ${anN(c.sharpe, 2)}\n${c.what || "표본"} ${anN(c.sample, 1)}번${x && x.nb != null && o.method === "nb" ? ` · 이웃 평균(${(AN_OPT_CRIT.find((q) => q[0] === o.crit) || ["", ""])[1]}) ${o.crit === "calmar" ? anN(x.nb, 2) : anP(x.nb)}` : ""}${w ? "\n제외 — " + w : ""}`;
+    return `<td class="${cls}" data-anoc="${i},${j}" ${w ? "" : `style="--a:${a}%" data-s="${dv > 0 ? "u" : dv < 0 ? "d" : "z"}"`} title="${esc(tip)}">${cellTxt(c)}</td>`;
+  };
+  const ys = g.y ? g.y.values : [null];
+  const map = `<div class="scroll"><table class="an-omap" aria-label="조합 지도"><thead><tr><th class="an-oax">${g.y ? `${esc(g.y.ko)} ↓ · ${esc(g.x.ko)} →` : `${esc(g.x.ko)} →`}</th>${g.x.values.map((v) => `<th>${esc(String(v))}</th>`).join("")}</tr></thead>
+    <tbody>${ys.map((y, i) => `<tr><th class="r">${y == null ? "" : esc(String(y))}</th>${g.x.values.map((_, j) => td(i, j)).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const cname = (AN_OPT_CRIT.find((q) => q[0] === o.crit) || ["", ""])[1];
+  const legend = `<div class="small muted an-oleg">${g.y ? `세로 = ${esc(g.y.ko)} · ` : ""}가로 = ${esc(g.x.ko)} · 칸 숫자 = ${esc((AN_OPT_CELL.find((q) => q[0] === o.cell) || ["", ""])[1])}${o.cell === "calmar" ? "" : "(%)"} · 색 = ${esc(cname)} — 이 지도 가운데(중앙값)보다 좋으면 빨강 · 나쁘면 파랑, 진할수록 차이 큼${o.crit === "irr_mdd" ? " · 수익+낙폭 = 연 수익률 + 최대 낙폭(음수) — 낙폭만큼 깎은 수익" : ""}
+    <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px"><span><i class="an-osw best"></i>최고 한 점 (${anOptAt(g, R.best1)})</span>${o.method === "nb" ? `<span><i class="an-osw nbest"></i>이웃 평균 최고 (${anOptAt(g, R.bestN)})</span>` : ""}
+      <span><i class="an-osw out"></i>제외 (표본 부족 · 낙폭 한도)</span>${g.x.now != null ? `<span><i class="an-osw now"></i>지금 설정 값</span>` : ""}</div></div>`;
+  const cellPick = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0 4px"><span class="small muted">칸 숫자</span>${AN_OPT_CELL.map(([k, l]) => `<button class="chip btchip ${o.cell === k ? "on" : ""}" data-anopt="cell" data-v="${k}" aria-pressed="${o.cell === k}">${esc(l)}</button>`).join("")}</div>`;
+  const rk = R.rank, sorted = R.list.filter((x) => x[rk] != null).sort((p, q) => q[rk] - p[rk]), top = sorted.slice(0, 10);
+  const fmtS = (v) => v == null ? "-" : o.crit === "calmar" ? anN(v, 2) : anP(v);
+  const tr = (x, n, tag) => `<tr class="${S.anOptPick === `${x.i},${x.j}` ? "an-hit" : ""}"><td class="r">${n}</td><td class="r num">${anOptV(g.x, x.j)}</td>${g.y ? `<td class="r num">${anOptV(g.y, x.i)}</td>` : ""}
+    <td class="r num ${pnlClass(x.c.irr)}">${anP(x.c.irr)}</td><td class="r num">${anP(x.c.mdd)}</td><td class="r num">${anN(x.c.calmar, 2)}</td><td class="r num">${anN(x.c.sample, 1)}</td>
+    <td class="r num"><b>${fmtS(x[rk])}</b></td><td>${tag}</td></tr>`;
+  const odd = R.best1 && R.best1 !== R.rec && !top.includes(R.best1) ? tr(R.best1, "—", chip(R.spiky ? "warn" : "", R.spiky ? "튀는 한 점" : "최고 한 점")) : "";
+  const table = `<div class="scroll an-list"><table class="tbl small"><thead><tr><th class="r">순위</th><th class="r">${esc(g.x.ko)}</th>${g.y ? `<th class="r">${esc(g.y.ko)}</th>` : ""}<th class="r">연 수익률</th><th class="r">최대 낙폭</th><th class="r">칼마</th><th class="r">표본</th>
+    <th class="r">${o.method === "nb" ? `이웃 평균 (${esc(cname)})` : esc(cname)}</th><th>판정</th></tr></thead><tbody>
+    ${top.map((x, k) => tr(x, k + 1, x === R.rec ? chip("ok", "추천") : x === R.best1 && R.spiky ? chip("warn", "튀는 한 점") : "")).join("")}${odd}</tbody></table></div>`;
+  const okOpen = anOptP(g.x.name) && (!g.y || anOptP(g.y.name));
+  const pk = S.anOptPick ? S.anOptPick.split(",").map(Number) : null, pc = pk && R.at(pk[0], pk[1]);
+  const pickLine = pc ? `<div class="row small" style="gap:8px;flex-wrap:wrap;margin-top:8px"><span>고른 칸: <b>${anOptAt(g, { i: pk[0], j: pk[1] })}</b> · 연 ${anP(pc.irr)} · 최대 낙폭 ${anP(pc.mdd)}${R.ex[pk[0]][pk[1]] ? ` · <span class="warn-t">제외 — ${esc(R.ex[pk[0]][pk[1]])}</span>` : ""}</span>
+    <button class="btn" id="an-o-bt2" ${okOpen ? "" : "disabled"}>이 값으로 백테스트 열기</button></div>` : "";
+  return `${pick}<div class="an-chips">${chipsH}</div>
+    <section class="card" aria-label="조합 지도"><div class="row between"><h2>조합 지도 — ${esc(g.symbol)} · ${esc(g.label)}</h2></div>${cellPick}${map}${legend}${pickLine}</section>
+    <section class="card" aria-label="상위 조합"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2>상위 조합 — ${o.method === "nb" ? "이웃 평균 순" : `${esc(cname)} 순`}</h2>
+      <div class="row" style="gap:6px"><button class="btn" id="an-o-csv">엑셀로 저장</button><button class="btn primary" id="an-o-bt" ${R.rec && okOpen ? "" : "disabled"} title="${okOpen ? "추천 값을 백테스트 설정 칸에 넣고 백테스트 탭으로 (돌리기는 직접)" : "이 이름은 웹 설정 칸이 없어 노트북 명령으로"}">추천 값으로 백테스트 열기</button></div></div>
+      ${R.rec ? `<div class="small" style="margin-bottom:6px">추천: <b>${anOptAt(g, R.rec)}</b> — ${o.method === "nb" ? `주변 ±${o.rad}칸 평균이 가장 좋은 칸 (한 점만 튀는 값보다 덜 흔들림)` : "그 칸 하나가 가장 좋은 값"}</div>` : ""}
+      ${table}<div class="small muted">표본 = ${esc((g.cells.flat().find((c) => c && c.what) || {}).what || "완료 왕복(싸이클)")} (한 번 실행 평균) · 연 수익률·최대 낙폭은 백테스트 결과 표와 같은 셈 (롤링이면 평균·최악).</div></section>`;
+}
+function anOptCsv(g, R) {
+  const rows = [[g.x.ko, ...(g.y ? [g.y.ko] : []), "연 수익률", "최대 낙폭", "칼마", "샤프", "완료 싸이클", "표본", "기준값", "이웃 평균", "제외 이유"]];
+  g.cells.forEach((r, i) => r.forEach((c, j) => { const x = R.list.find((q) => q.i === i && q.j === j);
+    rows.push([g.x.values[j], ...(g.y ? [g.y.values[i]] : []), ...(c ? [c.irr, c.mdd, c.calmar, c.sharpe, c.cycles, c.sample] : ["", "", "", "", "", ""]), x ? x.s : "", x ? x.nb : "", R.ex[i][j]]); }));
+  return rows;
+}
+function anOptRead() {
+  const o = S.anOpt; if (!o) return;
+  for (const k of ["s1", "e1", "t1", "s2", "e2", "t2", "mdd", "min"]) { const el = document.getElementById("an-o-" + k); if (el) o[k] = el.value.trim(); }
+}
+function anOptOpen(g, i, j, toOf) {          // 추천(또는 고른) 값을 백테스트 설정 칸에 — 돌리기는 사용자가 (예시/시험용, 진행 중 전략 값 그대로)
+  const P1 = anOptP(g.x.name), P2 = g.y ? anOptP(g.y.name) : null;
+  if (!P1 || (g.y && !P2)) return;
+  const f = btRead(), p = btParams(S.snap && S.snap.detail), xv = String(g.x.values[j]), yv = g.y ? String(g.y.values[i]) : null;
+  f[P1[3]] = xv; if (P2) f[P2[3]] = yv;
+  f.sweep = toOf ? `${g.x.name}=±${xv}` : ""; f.sweep2 = "";
+  f.symbols = [g.symbol]; f.more = "";
+  const st = new Set(p.strategies || []); st.add(P1[2]); f.strategies = BT_STRATS.map(([k]) => k).filter((k) => st.has(k));
+  if (toOf && p.date_mode !== "fixed") f.split_test = true;
+  S.btForm = f; S.anTab = toOf ? "of" : "bt"; S.anOptPick = null;
+  const what = `${g.symbol} · ${P1[1]} ${xv}${P2 ? ` · ${P2[1]} ${yv}` : ""}`;
+  S.msg = { text: toOf ? `과최적화 진단 준비: ${what} — ${P1[1]}를 가운데로 ±10·20% 민감도${p.date_mode !== "fixed" ? " + 앞뒤 반" : ""}. 설정을 확인하고 [돌리기]`
+    : `백테스트 설정에 ${what} 를 넣었습니다 — [돌리기]를 누르면 이 값으로 한 번 돌립니다 (예시/시험용 — 진행 중 전략 값은 그대로)` };
+  render();
+}
+function anOptBind() {
+  const b = (S.anOpened && S.anOpened.data) || (S.snap && S.snap.detail && S.snap.detail.backtest);
+  const o = S.anOpt;
+  document.querySelectorAll("[data-anoptg]").forEach((x) => x.onclick = () => { S.anOptG = x.dataset.anoptg; S.anOptPick = null; render(); });
+  document.querySelectorAll("[data-anopt]").forEach((x) => x.onclick = () => { anOptRead(); const k = x.dataset.anopt; S.anOpt[k] = k === "rad" ? Number(x.dataset.v) : x.dataset.v; render(); });
+  document.querySelectorAll("[data-anoc]").forEach((x) => x.onclick = () => { S.anOptPick = S.anOptPick === x.dataset.anoc ? null : x.dataset.anoc; render(); });
+  if (!o) return;
+  for (const i of [1, 2]) { const el = document.getElementById("an-o-n" + i); if (!el) continue;
+    el.onchange = () => { anOptRead(); const n = el.value, P = anOptP(n);
+      o["n" + i] = n; if (P) [o["s" + i], o["e" + i], o["t" + i]] = P[4];
+      if (i === 1 && o.n2) { const P2 = anOptP(o.n2); if (!P2 || P2[2] !== P[2] || o.n2 === n) { const q = AN_OPT_P.find((x) => x[2] === P[2] && x[0] !== n); o.n2 = q ? q[0] : ""; if (q) [o.s2, o.e2, o.t2] = q[4]; } }
+      render(); }; }
+  const cnt = document.getElementById("an-o-cnt"), go = document.getElementById("an-o-go");
+  for (const k of ["s1", "e1", "t1", "s2", "e2", "t2"]) { const el = document.getElementById("an-o-" + k); if (!el) continue;
+    el.oninput = () => { anOptRead(); const c = anOptCount(o); if (cnt) { cnt.textContent = c.text; cnt.className = "small " + (c.ok ? "" : "warn-t"); } if (go && !S.busy) go.disabled = !c.ok; }; }
+  for (const k of ["mdd", "min"]) { const el = document.getElementById("an-o-" + k); if (el) { el.oninput = () => anOptRead(); el.onchange = () => { anOptRead(); render(); }; } }
+  if (go) go.onclick = () => { anOptRead(); const c = anOptCount(o), P1 = anOptP(o.n1);
+    if (!c.ok || !P1) { S.msg = { bad: true, text: "흔들 값 확인: " + c.text }; render(); return; }
+    const f = btRead(), st = new Set(btParams(S.snap && S.snap.detail).strategies || []); st.add(P1[2]);
+    f.sweep = `${o.n1}=${c.v1.join(",")}`; f.sweep2 = o.n2 ? `${o.n2}=${c.v2.join(",")}` : "";
+    f.strategies = BT_STRATS.map(([k]) => k).filter((k) => st.has(k)); S.btForm = f; S.anOptPick = null; render();
+    const g2 = document.getElementById("bt-go"); if (g2) g2.click(); };
+  const g = anOptGrid(b); if (!g) return;
+  const R = anOptCalc(g, o);
+  const ob = document.getElementById("an-o-bt"); if (ob && R.rec) ob.onclick = () => anOptOpen(g, R.rec.i, R.rec.j, false);
+  const of = document.getElementById("an-o-of"); if (of && R.rec) of.onclick = () => anOptOpen(g, R.rec.i, R.rec.j, true);
+  const o2 = document.getElementById("an-o-bt2"); if (o2 && S.anOptPick) o2.onclick = () => { const [i, j] = S.anOptPick.split(",").map(Number); anOptOpen(g, i, j, false); };
+  const cv = document.getElementById("an-o-csv");
+  if (cv) cv.onclick = () => { const q = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const txt = "\ufeff" + anOptCsv(g, R).map((row) => row.map(q).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `${g.symbol}-${g.strategy}-optimize.csv`.replace(/[^\w.-]/g, "_");
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
 }
 function viewStats(s) {
   const d = (S.snap && S.snap.detail) || {};
