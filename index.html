@@ -1015,7 +1015,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-19c";
+const APP_VERSION = "2026-12-20c";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -1261,7 +1261,7 @@ function subNav() {
   const g = groupOf(S.tab), pages = pagesOf(g);
   if (pages.length < 2 || S.detail || layout() === "pc") return "";       // PC 는 왼쪽 메뉴에 같은 목록이 있다
   return `<div class="seg subnav" role="tablist" aria-label="${esc(g[1])}">${pages.map(([k, l]) =>
-    `<button role="tab" data-tab="${k}" class="${S.tab === k ? "on" : ""}" aria-selected="${S.tab === k}">${esc(l)}${k === "upload" && draftCount() ? `<span class="badge">${draftCount()}</span>` : ""}${k === "consensus" && myVoteNeeded().length + readyToApply().length ? `<span class="badge">${myVoteNeeded().length + readyToApply().length}</span>` : ""}${k === "admin" && pendingMembers() ? `<span class="badge">${pendingMembers()}</span>` : ""}</button>`).join("")}</div>`;
+    `<button role="tab" data-tab="${k}" data-page="1" class="${S.tab === k ? "on" : ""}" aria-selected="${S.tab === k}">${esc(l)}${k === "upload" && draftCount() ? `<span class="badge">${draftCount()}</span>` : ""}${k === "consensus" && myVoteNeeded().length + readyToApply().length ? `<span class="badge">${myVoteNeeded().length + readyToApply().length}</span>` : ""}${k === "admin" && pendingMembers() ? `<span class="badge">${pendingMembers()}</span>` : ""}</button>`).join("")}</div>`;
 }
 function currentView() {
   const s = S.snap ? S.snap.summary : null;
@@ -1507,7 +1507,7 @@ function renderInner() {
             return `<button class="nav-i nav-g" data-tab="${g[0]}" aria-current="${on}">${esc(g[1])}${badge}</button>`; }).join("")}</div></nav>
         <span class="grow"></span>${actSwitch()}${sw}<button class="btn" id="b-refresh">새로 고침</button><button class="btn" id="b-out">로그아웃</button>
         ${(() => { const g = GROUPS.find((x) => x[0] === grp), pages = g ? pagesOf(g) : [];
-          return !S.detail && pages.length > 1 ? `<div class="pc-nav-row sub">${pages.map(([k, l]) => `<button class="nav-i nav-sub" data-tab="${k}" aria-current="${S.tab === k}">${esc(l)}</button>`).join("")}</div>` : ""; })()}
+          return !S.detail && pages.length > 1 ? `<div class="pc-nav-row sub">${pages.map(([k, l]) => `<button class="nav-i nav-sub" data-tab="${k}" data-page="1" aria-current="${S.tab === k}">${esc(l)}</button>`).join("")}</div>` : ""; })()}
       </header>
       <div class="pc-body">
         <main class="pc-main">${actBand}${notes}<div id="view">${currentView()}</div></main>
@@ -2048,6 +2048,7 @@ function marketStrip(s) {
 function srcLabel(code, v) {
   const t = v && v.srcAt ? ` · ${v.srcAt} 체결` : "";
   if (v && v.src === "day_blueocean") return "출처: 데이장(블루오션)";
+  if (v && v.src === "yahoo") return `출처: 야후(표시 전용, 지연 가능${t})`;   // 범용화 하 ①: 메리츠 코드 없는 종목 (예: SPYM)
   if (v && v.src === "yahoo_after") return code === "day" ? `출처: 야후(애프터 종가, 지연${t})` : `출처: 야후(${code === "pre" ? "프리장" : "애프터장"}${t})`;
   return code === "day" ? "출처: 메리츠(직전 정규장 종가, 실시간 아님)" : "";
 }
@@ -2846,8 +2847,14 @@ function viewAuto() {
 const isPh01 = (g) => !!g && (String(g.display_kind || "").toUpperCase() === "PH01" || g.sessions_family === "ph01" || g.kind === "ph01");
 // 작업 ㉔ B (Q12): 짧은 이름 한 곳 — 종류_종목분할: 8Buy_S20 · 8Buy_T20 · PH01 · VR (겹칠 때만 PH01_S40 · VR_T, 그래도 겹치면 _S04).
 // 노트북 display.short_names 와 같은 규칙 (시험이 맞춰 봄). 스냅숏에 short_name 이 있으면 그것을 쓴다.
+// 범용화 중 ⑤ (12/20): 종목 글자 = 노트북 종목 표 short (현황 detail.bt_symbols), 없으면 첫 글자 — display._sym 과 같게
+function symShort(symbol) {
+  const s = String(symbol || "").toUpperCase();
+  const row = (((S.snap && S.snap.detail) || {}).bt_symbols || []).find((x) => x && x.symbol === s);
+  return (row && row.short) || s.slice(0, 1) || "?";
+}
 function shortBase(g, plan) {
-  const sym = (String(g.symbol || "").slice(0, 1) || "?").toUpperCase();
+  const sym = symShort(g.symbol);
   if (String(g.display_kind || "").toUpperCase() === "PH02") return "PH02";   // 12/02 가투 PH02 (파이썬 display.base_name 과 같게)
   if (isPh01(g)) return "PH01";
   if (g.kind === "vr") return "VR";
@@ -2856,7 +2863,7 @@ function shortBase(g, plan) {
   return `8Buy_${sym}${Number(g.splits || (plan && plan.splits) || 0) || 20}`;
 }
 function shortSuffix(g, plan) {
-  const sym = (String(g.symbol || "").slice(0, 1) || "?").toUpperCase();
+  const sym = symShort(g.symbol);
   if (isPh01(g)) return `_${sym}${Number(g.splits || (plan && plan.splits) || 0) || ""}`;
   if (g.kind === "vr") return "_" + sym;
   return "";
@@ -5095,8 +5102,21 @@ const BT_STRATS = [["hold", "한 번에 사서 보유"], ["dca", "DCA 매달 같
   ["macross", "이평선 크로스 58/53 · 비교용"]];
 const btCmpOnly = (r) => r.compare_only || /^macross/.test(String(r.strategy || r.base || ""));
 const btCmpChip = (r) => btCmpOnly(r) ? ' <span class="chip" title="새 전략 후보가 아닌 비교 기준선 (12/17 폐기 — 후보로서)">비교용</span>' : "";
-const BT_SYMS = ["TQQQ", "SOXL", "QQQ", "SOXX", "SPY", "UPRO"];
-const BT_DEF = { symbols: ["TQQQ", "SOXL"], strategies: ["hold", "dca", "v4", "vr"], years: 3, capital: 10000, step_months: 3, max_runs: "",
+// 범용화 하 ② (12/20): 종목 단추·처음 고른 종목·8Buy 목표 % 안내·기초지수·합성 3배 = 노트북 종목 표 (config/symbols.json → 현황 detail.bt_symbols)
+// 웹에 종목 이름을 박지 않음 — 표에 종목을 더하면 단추가 생김. 옛 노트북(표 없음)이면 단추 없이 '다른 종목' 칸만.
+const btSymTab = (d) => ((d || (S.snap && S.snap.detail) || {}).bt_symbols || []).filter((x) => x && x.symbol);
+const btDefaults = (d) => ({ ...BT_DEF, symbols: btSymTab(d).filter((x) => x.web_default).map((x) => x.symbol) });
+function btTargetHint(d) {          // '비우면 종목 기본 (A·B 20, 그 밖 15)' — 표의 v4_target 에서
+  const by = {};
+  for (const x of btSymTab(d)) if (x.v4_target != null) (by[x.v4_target] = by[x.v4_target] || []).push(x.symbol);
+  const keys = Object.keys(by).sort((a, b) => by[b].length - by[a].length);
+  if (!keys.length) return "비우면 종목 기본 (종목 표 v4_target)";
+  return "비우면 종목 기본 (" + keys.slice(1).map((k) => `${by[k].join("·")} ${k}`).concat(keys.length > 1 ? [`그 밖 ${keys[0]}`] : [`모두 ${keys[0]}`]).join(", ") + ")";
+}
+const btBaseHint = (d) => btSymTab(d).filter((x) => x.base && x.leverage > 1).map((x) => `${x.symbol}→${x.base}`).join(", ");
+const btBaseEx = (d) => { const x = btSymTab(d).find((y) => y.leverage === 1); return x ? "예: " + x.symbol : "예: 기초지수 기호"; };
+const btSynList = (d) => btSymTab(d).filter((x) => x.synth).map((x) => x.symbol + "_SYN");
+const BT_DEF = { symbols: [], strategies: ["hold", "dca", "v4", "vr"], years: 3, capital: 10000, step_months: 3, max_runs: "",
   v4_target: "", v4_splits: "20", vr_start: "50", vr_g: "10", vr_band: "15", vr_pool_limit: "50", va_r: "0.01", va_g: "0.005",
   slippage: "0.05", tax: "22", tax_deduct: "", baseline: "", split_test: false, sweep: "", sweep2: "",      // 56-2a (sweep2 = 12/18 W9 최적화 두 번째 이름) 비용·비교 대상·앞뒤 반·흔들기 (ADR 0069 보충 2)
   date_mode: "rolling", start_date: "", end_date: "" };                                           // 12/01 기간 방식: 롤링 / 직접 지정
@@ -5108,7 +5128,7 @@ const BT_FIELDS = [["years", "bt-years"], ["capital", "bt-capital"], ["step_mont
 const BT_MODES = [["rolling", "롤링 (시작일을 밀며 여러 번)"], ["fixed", "직접 지정 (한 구간)"]];
 const BT_MODE_ONLY = { rolling: ["years", "step_months", "max_runs"], fixed: ["start_date", "end_date"] };
 const btSkip = (mode) => BT_MODE_ONLY[mode === "fixed" ? "rolling" : "fixed"];
-function btParams(d) { const b = (d || {}).backtest; return { ...BT_DEF, ...((b && b.params) || {}), ...(S.btForm || {}) }; }
+function btParams(d) { const b = (d || {}).backtest; return { ...btDefaults(d), ...((b && b.params) || {}), ...(S.btForm || {}) }; }
 function btRead() {          // 칸에 적은 값을 기억 (칩을 눌러 화면을 다시 그려도 남게)
   const f = { ...(S.btForm || {}) };
   for (const [k, id] of BT_FIELDS) { const el = document.getElementById(id); if (el) f[k] = el.value.trim(); }
@@ -5138,7 +5158,7 @@ function btMore(summary) {
   return `<details class="bt-more"><summary class="small">자세히 — 물속 기간 · 12개월 · 상승장/하락장 · 샤프 · 앞뒤 반 (${cols.length}칸)</summary>
     <div class="scroll"><table class="tbl"><thead><tr><th>종목</th><th>전략</th>${cols.map(([h]) => `<th class="r">${h}</th>`).join("")}</tr></thead><tbody>${summary.map((r) => `<tr>
     <td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}</td>${cols.map(([, f]) => `<td class="r num">${f(r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="small muted">물속 기간 = 최고점(또는 넣은 돈)을 되찾기까지 걸린 가장 긴 기간 · 12개월 = 달마다 시작한 1년 수익 · 하락장 = 기초지수(TQQQ→QQQ, SOXL→SOXX)가 고점 대비 −20% 이하인 날 · 샤프·소르티노 = 무위험 0 · 3배 실현 배수 = 보유 수익 ÷ 기초지수 수익 · 앞뒤 반 = 기간을 반으로 나눠 순위·우위가 뒤집히면 '불안정'.</div></details>`;
+    <div class="small muted">물속 기간 = 최고점(또는 넣은 돈)을 되찾기까지 걸린 가장 긴 기간 · 12개월 = 달마다 시작한 1년 수익 · 하락장 = 기초지수${btBaseHint() ? `(${esc(btBaseHint())})` : ""}가 고점 대비 −20% 이하인 날 · 샤프·소르티노 = 무위험 0 · 3배 실현 배수 = 보유 수익 ÷ 기초지수 수익 · 앞뒤 반 = 기간을 반으로 나눠 순위·우위가 뒤집히면 '불안정'.</div></details>`;
 }
 function btSweep(rows) {
   if (!rows || !rows.length) return "";
@@ -5160,7 +5180,7 @@ function btStress(summary, b) {
   return `<h3 style="margin-top:14px">스트레스 구간 — 큰 하락장 동안 (구간 수익 평균)</h3>
     <div class="scroll"><table class="tbl bt-stress"><thead><tr><th>종목</th><th>전략</th>${defs.map(([, ko, s, e]) => `<th class="r">${esc(ko)}<div class="small muted">${esc(String(s).slice(0, 7))}~${esc(String(e).slice(0, 7))}</div></th>`).join("")}</tr></thead>
     <tbody>${summary.map((r) => `<tr><td><b>${esc(r.symbol)}</b></td><td>${esc(r.label)}</td>${defs.map(([k]) => cell(r, k)).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="small muted">구간 = 나스닥 100 기준 고점 → 바닥 (근사) · 실행 기간 안에 구간 전체가 들어간 실행만 셈 (횟수) · 낙폭 = 그 구간 안 최고점 대비 가장 크게 떨어진 % · 닷컴·금융위기는 합성 3배(TQQQ_SYN·SOXL_SYN)라야 들어갑니다.</div>`;
+    <div class="small muted">구간 = 나스닥 100 기준 고점 → 바닥 (근사) · 실행 기간 안에 구간 전체가 들어간 실행만 셈 (횟수) · 낙폭 = 그 구간 안 최고점 대비 가장 크게 떨어진 % · 닷컴·금융위기는 합성 3배${btSynList().length ? `(${esc(btSynList().join("·"))})` : ""}라야 들어갑니다.</div>`;
 }
 // 56-3 ① 비교 전략 표 (서재 — 고정 비중·12개월 모멘텀·200일선·핼러윈·변동성 목표) + 그 종목 보유
 const BT_CMP = ["fixed", "mom12", "ma200", "halloween", "voltarget"];
@@ -5278,7 +5298,7 @@ function btSetLine(p) {
 }
 function viewBacktest(s, d) {
   const b = (S.anOpened && S.anOpened.data) || d.backtest || null, p = btParams(d), run = b && b.status === "running";
-  const syms = [...new Set([...BT_SYMS, ...(p.symbols || [])])];
+  const tab = btSymTab(d), syms = [...new Set([...tab.map((x) => x.symbol), ...(p.symbols || [])])], nm = Object.fromEntries(tab.map((x) => [x.symbol, x.name || ""]));
   const inp = (id, k, ph, w) => `<input type="text" inputmode="decimal" id="${id}" class="num" value="${esc(p[k] == null ? "" : p[k])}" placeholder="${esc(ph || "")}" style="width:${w || 110}px">`;
   const lab = (t, x) => `<label class="small muted" style="display:flex;flex-direction:column;gap:4px">${t}${x}</label>`;
   const mode = p.date_mode === "fixed" ? "fixed" : "rolling";
@@ -5287,9 +5307,9 @@ function viewBacktest(s, d) {
   const form = `<section class="card${pc ? " an-form" : ""}" aria-label="백테스트 설정"><div class="row between"><h2>백테스트 설정</h2>${pc ? `<button class="btn an-fold" id="an-fold" title="설정 접기 (접으면 왼쪽에 좁은 띠만)" aria-expanded="true">접기 ◀</button>` : `<span class="small muted">주문·장부와 무관 · 노트북이 계산</span>`}</div>
     ${pc ? AN_NOTE : ""}
     <div class="small muted" style="margin:6px 0 4px">종목 (누르면 고름 · 야후 기호면 아무거나)</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${syms.map((x) => `<button class="chip btchip ${(p.symbols || []).includes(x) ? "on" : ""}" data-btsym="${esc(x)}" aria-pressed="${(p.symbols || []).includes(x)}">${esc(x)}</button>`).join("")}
-      <input type="text" id="bt-more" placeholder="다른 종목 (쉼표 — 예: TECL, SPXL, TQQQ_SYN)" value="${esc((S.btForm || {}).more || "")}" style="width:240px"></div>
-    <div class="small muted" style="margin-top:4px">상장(2010) 전 구간까지 보려면 <b>TQQQ_SYN</b>·<b>SOXL_SYN</b> — 지수 × 3 − 비용으로 만든 합성 3배 (닷컴·금융위기 포함, 근사)</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${syms.map((x) => `<button class="chip btchip ${(p.symbols || []).includes(x) ? "on" : ""}" data-btsym="${esc(x)}" aria-pressed="${(p.symbols || []).includes(x)}"${nm[x] ? ` title="${esc(nm[x])}"` : ""}>${esc(x)}</button>`).join("")}
+      <input type="text" id="bt-more" placeholder="다른 종목 (쉼표 — 예: TECL, SPXL${btSynList(d).length ? ", " + esc(btSynList(d)[0]) : ""})" value="${esc((S.btForm || {}).more || "")}" style="width:240px"></div>
+    ${btSynList(d).length ? `<div class="small muted" style="margin-top:4px">상장 전 구간까지 보려면 ${btSynList(d).map((x) => `<b>${esc(x)}</b>`).join("·")} — 지수 × 3 − 비용으로 만든 합성 3배 (닷컴·금융위기 포함, 근사)</div>` : ""}
     <div class="small muted" style="margin:10px 0 4px">전략</div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${BT_STRATS.map(([k, l]) => `<button class="chip btchip ${(p.strategies || []).includes(k) ? "on" : ""}" data-btst="${k}" aria-pressed="${(p.strategies || []).includes(k)}">${esc(l)}</button>`).join("")}</div>
     <div class="small muted" style="margin:10px 0 4px">기간 방식</div>
@@ -5302,7 +5322,7 @@ function viewBacktest(s, d) {
           + lab("최근 몇 번만 (비우면 전부)", inp("bt-maxruns", "max_runs", "", 80))}</div>
     ${mode === "fixed" ? `<div class="small muted" style="margin-top:4px">쉬는 날을 고르면 시작일은 다음 거래일, 종료일은 그 전 거래일로 맞춥니다 · 한 구간이라 평균·최악 대신 그 구간의 수익률·CAGR·MDD·매매 내역·자산 곡선을 보여 줍니다</div>` : ""}
     <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px">
-      ${lab("8Buy 목표 % (쉼표로 여럿)", inp("bt-v4t", "v4_target", "비우면 종목 기본 (SOXL·SOXX 20, 그 밖 15)", 260))}${lab("8Buy 분할 수", inp("bt-v4s", "v4_splits", "20", 90))}</div>
+      ${lab("8Buy 목표 % (쉼표로 여럿)", inp("bt-v4t", "v4_target", btTargetHint(d), 260))}${lab("8Buy 분할 수", inp("bt-v4s", "v4_splits", "20", 90))}</div>
     <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:10px">
       ${lab("VR 첫날 주식 % (쉼표로 여럿)", inp("bt-vrs", "vr_start", "50", 150))}${lab("VR G", inp("bt-vrg", "vr_g", "10", 70))}
       ${lab("VR 밴드 %", inp("bt-vrband", "vr_band", "15", 70))}${lab("VR Pool 한도 %", inp("bt-vrpool", "vr_pool_limit", "50", 80))}
@@ -5311,7 +5331,7 @@ function viewBacktest(s, d) {
     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
       ${lab("슬리피지 %", inp("bt-slip", "slippage", "0.05", 70))}${lab("양도세 % (0 = 안 셈)", inp("bt-tax", "tax", "22", 80))}
       ${lab("기본공제 $ (비우면 1,852)", inp("bt-taxded", "tax_deduct", "1852", 110))}
-      <label class="small muted" style="display:flex;flex-direction:column;gap:4px">비교 대상 (비우면 그 종목 보유)<input type="text" id="bt-base" value="${esc(p.baseline || "")}" placeholder="예: QQQ" style="width:120px"></label>
+      <label class="small muted" style="display:flex;flex-direction:column;gap:4px">비교 대상 (비우면 그 종목 보유)<input type="text" id="bt-base" value="${esc(p.baseline || "")}" placeholder="${esc(btBaseEx(d))}" style="width:120px"></label>
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">매개변수 흔들기 (이름=값,값)<input type="text" id="bt-sweep" value="${esc(p.sweep || "")}" placeholder="예: ph02-vix-level=25,28,32 · ph02-shape=base,lock,half,nospike,peak,all" style="width:280px"></label>
       <label class="small muted" style="display:flex;flex-direction:column;gap:4px">두 번째 흔들기 (최적화 조합 지도)<input type="text" id="bt-sweep2" value="${esc(p.sweep2 || "")}" placeholder="예: v4-splits=30,40,50 — 위와 같은 전략" style="width:220px"></label>
       ${mode === "fixed" ? "" : `<button class="chip btchip ${p.split_test ? "on" : ""}" id="bt-split" aria-pressed="${!!p.split_test}" title="기간을 앞·뒤 반으로 나눠 순위·우위가 뒤집히면 '불안정' (계산 약 2배)">앞뒤 반 확인</button>`}</div>
@@ -5352,7 +5372,7 @@ function bindBacktest() {
   const sp = document.getElementById("bt-split");
   if (sp) sp.onclick = () => { const f = btRead(), p = btParams(S.snap && S.snap.detail); f.split_test = !p.split_test; S.btForm = f; render(); };
   const rs = document.getElementById("bt-reset");
-  if (rs) rs.onclick = () => { S.btForm = { ...BT_DEF, more: "" }; render(); };
+  if (rs) rs.onclick = () => { S.btForm = { ...btDefaults(S.snap && S.snap.detail), more: "" }; render(); };
   const go = document.getElementById("bt-go");
   anBind();
   if (go) go.onclick = () => { S.anOpened = null; const f = btRead(), p = btParams(S.snap && S.snap.detail);
@@ -6355,7 +6375,7 @@ function bind() {
   document.querySelectorAll("[data-detail]").forEach((b) => b.onclick = (e) => { e.preventDefault(); S.tab = "home"; S.detail = b.dataset.detail; render(); window.scrollTo(0, 0); });
   document.querySelectorAll("[data-back-home]").forEach((b) => b.onclick = () => { S.detail = null; render(); });
   document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = async () => {
-    const want = b.dataset.tab, grp = GROUPS.find((g) => g[0] === want);
+    const want = b.dataset.tab, grp = b.dataset.page ? null : GROUPS.find((g) => g[0] === want);   // 12/23: 작은 탭(자산·자산 목표)은 그 화면으로 — 묶음 이름과 같은 'home' 이라 마지막 화면(자산 목표)으로 돌아가던 것
     const last = (S.lastSub || {})[want];
     S.tab = grp ? (pagesOf(grp).some(([k]) => k === last) ? last : pagesOf(grp)[0][0]) : (LEGACY_TAB[want] || want);
     (S.lastSub = S.lastSub || {})[groupOf(S.tab)[0]] = S.tab;
