@@ -1015,7 +1015,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-26c";
+const APP_VERSION = "2026-12-26e";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -3386,17 +3386,24 @@ function orderMethodSelect(id, cur, hour) {
     <label>TWAP 시간<select id="${id}-hour"><option value="close_10m" ${hour !== "close_30m" ? "selected" : ""}>장 종료 10분 전 (기본)</option><option value="close_30m" ${hour === "close_30m" ? "selected" : ""}>장 종료 30분 전</option></select></label>`;
 }
 const orderMethodText = (m, h) => m === "TWAP" ? `TWAP (${h === "close_30m" ? "장 종료 30분 전" : "장 종료 10분 전"})` : m === "MARKET" ? "시장가 (마감 1분 전)" : "LOC";
+// 범용화 중 ④ (12/25): 목표 % 처음 값 = 노트북 종목 표 (현황 detail.bt_symbols — V4.0·V3.0 v4_target, V2.2 v22_target).
+// 표에 그 종목·값이 없으면 예전 값 (V4.0·V3.0 SOXL 20·그 밖 15 / V2.2 SOXL 12·그 밖 10). 지금 표 = 예전과 같은 값.
+function targetDefault(m, sym) {
+  const row = (((S.snap && S.snap.detail) || {}).bt_symbols || []).find((x) => x && x.symbol === sym) || {};
+  const t = m === "V2.2" ? row.v22_target : row.v4_target;
+  return String(t != null ? t : m === "V2.2" ? (sym === "SOXL" ? 12 : 10) : (sym === "SOXL" ? 20 : 15));
+}
 function buyMethodDefaults() {             // 방법·종목에 맞는 분할·목표% 기본값 (원문: V3.0 20분할 SOXL 20·TQQQ 15 / V2.2 40분할 SOXL 12·TQQQ 10)
   const m = S.buyMethod || "V4.0", sym = (document.getElementById("s-symbol") || {}).value || "SOXL";
   const sp = document.getElementById("s-splits"), tg = document.getElementById("s-target");
   if (sp) sp.value = m === "V2.2" ? "40" : "20";
-  if (tg) tg.value = m === "V2.2" ? (sym === "SOXL" ? "12" : "10") : (sym === "SOXL" ? "20" : "15");
+  if (tg) tg.value = targetDefault(m, sym);
   if (typeof newPreview === "function") newPreview();
 }
 const KIND_FIELDS = {
   // 작업 ㉛: 8Buy [새로 시작] · PH — 원금 ÷ 분할 = 1회 매수 시도금, T 0 에서 V4.0 계산 모드 첫 주문표
   sheet_new: [["principal", "투자 원금 $ (USD — 이 전략의 한도, ADR 0049)", "text", ""], ["splits", "분할 횟수 (20 기본 · 40)", "number", "20"],
-       ["target", "수익률 % (V4.0: SOXL 20 · TQQQ 15)", "text", "20"], ["mult", "배수 (실제 잔금·주문 수량 = 원금 × 배수)", "number", "1"]],
+       ["target", "수익률 % (종목 표 기본값 — 바꿀 수 있음)", "text", "20"], ["mult", "배수 (실제 잔금·주문 수량 = 원금 × 배수)", "number", "1"]],
   ph01: [["principal", "투자 원금 $ (USD — 이 전략의 한도, ADR 0049)", "text", ""], ["splits", "분할 횟수 (40 권장)", "number", "40"],
        ["target", "수익률 % (지정가 매도 목표·리버스 종료 기준)", "text", "10"], ["mult", "배수 (실제 잔금·주문 수량 = 원금 × 배수)", "number", "1"]],
   sheet: [["qty", "현재 보유 개수", "number", "0"], ["avg", "평단 $", "text", "0"], ["cash", "잔금 $ (주문표 잔금)", "text", ""], ["mult", "배수", "number", "1"]],
@@ -3810,6 +3817,18 @@ function viewConsensus() {
         : mineOpen ? `<div class="row"><button class="btn danger" data-disagree="${c.id}">취소</button></div>`
         : c.status === "open" ? `<div class="small">계좌 주인이 2차 확인하면 바뀝니다</div>` : ""}</div>`; }).join("");
 }
+// 범용화 중 ① (12/25): 종목 선택지 = 노트북 종목 표 (현황 detail.add_symbols — 노트북이 받는 종목과 같은 규칙). 없으면 예전 SOXL·TQQQ.
+// 처음 고른 종목: VR 은 TQQQ, 나머지는 SOXL (목록에 있으면 — 예전과 같음), 없으면 첫 종목.
+function addSymbolPick(kind, list) {
+  list = list || ((((S.snap && S.snap.detail) || {}).add_symbols || {})[kind]) || ["SOXL", "TQQQ"];
+  const want = kind === "vr" ? "TQQQ" : "SOXL";
+  return list.includes(want) ? want : list[0];
+}
+function addSymbolOptions(kind) {
+  const list = ((((S.snap && S.snap.detail) || {}).add_symbols || {})[kind]) || ["SOXL", "TQQQ"];
+  const pick = addSymbolPick(kind, list);
+  return list.length ? list.map((x) => `<option ${x === pick ? "selected" : ""}>${esc(x)}</option>`).join("") : `<option value="">종목 미정</option>`;
+}
 function addStrategy(s) {
   const accs = Object.entries(s.accounts || {});
   const strat = accs.flatMap(([aid, a]) => a.strategies.map((g) => ({ ...g, account: aid })));
@@ -3832,10 +3851,10 @@ function addStrategy(s) {
           ${(S.buyMethod || "V4.0") !== "V4.0" ? `<div class="small muted">8Buy ${esc(S.buyMethod)} — V4.0 새로 시작과 같은 길(매일 계산 주문표). ${S.addMock ? "여기서 만들면 <b>가투 전략</b>입니다 (메리츠 주문·장부에서 빠짐)." : "여기서 만들면 <b>실계좌 전략</b>입니다 — 오늘 밤 주문·manual 가능, auto 는 꺼진 채 시작 (켜기는 주인 + 관리자, ADR 0059)."} 가투와 실계좌는 별개로 운용되며 순서가 없습니다.</div>` : ""}` : ""}
         <div class="grid2">
           <label>전략 id<input type="text" id="s-id" required pattern="[a-z][a-z0-9_]{0,23}" placeholder="예: ${kind === "vr" ? "tqqq_vr" : kind === "ph01" ? "ph01_soxl2" : kind === "dynamic" ? "soxl_dyn" : isNew ? "soxl_8buy2" : "soxl_mumae"}"></label>
-          <label>종목<select id="s-symbol"><option>SOXL</option><option ${kind === "vr" ? "selected" : ""}>TQQQ</option></select></label>
+          <label>종목<select id="s-symbol">${addSymbolOptions(kind)}</select></label>
           <label>계좌<select id="s-account">${accs.map(([aid, a]) => `<option value="${esc(aid)}">${esc(ACC_NAME[aid] || a.name)}</option>`).join("")}</select></label>
           ${kind === "ph01" ? `<label>화면 이름 (바꿀 수 있음)<input type="text" id="s-name" maxlength="40" placeholder="PH01 · 종목 · 계좌 (비우면 자동)"></label>` : ""}
-          ${KIND_FIELDS[fk].map(([k, t, type, v]) => `<label>${t}<input type="${type}" id="s-${k}" value="${esc(v)}" ${type === "number" ? 'inputmode="numeric"' : type === "text" ? 'inputmode="decimal"' : ""} ${v === "" ? "required" : ""}></label>`).join("")}
+          ${KIND_FIELDS[fk].map(([k, t, type, v]) => `<label>${t}<input type="${type}" id="s-${k}" value="${esc(fk === "sheet_new" && k === "target" ? targetDefault(S.buyMethod || "V4.0", addSymbolPick("sheet")) : v)}" ${type === "number" ? 'inputmode="numeric"' : type === "text" ? 'inputmode="decimal"' : ""} ${v === "" ? "required" : ""}></label>`).join("")}
         </div>
         ${kind === "sheet" ? `<div class="grid2">${orderMethodSelect("s-om", "LOC", "close_10m")}</div>` : ""}
         ${kind === "vr" ? vrModeSection() : ""}
