@@ -782,6 +782,26 @@ body[data-layout="phone"] .goal-ptable td:nth-child(2) input { width: 58px; }
 .an-hist .an-hmark { stroke: var(--buy); stroke-width: 2.5 }
 .an-hist .an-hlab { font-size: 12px; fill: var(--buy); font-weight: 700; paint-order: stroke; stroke: var(--glass-strong); stroke-width: 3px }
 .an-hist .an-ax { font-size: 11.5px; fill: var(--muted); font-family: var(--mono) }
+/* W9 몬테카를로·전진분석 탭 (12/26) — 색은 같은 변수: 학습 라벤더(--accent) · 검증 주황(--warn) · 손실 쪽 깊은 낙폭은 파랑(--sell) */
+.an-hist .an-hbar.deep { fill: color-mix(in srgb, var(--sell) 55%, transparent) }
+.an-hist .an-mcl { stroke: var(--sell); stroke-width: 1.5; stroke-dasharray: 4 3 }
+.an-hist .an-hlab.mc { fill: var(--sell) }
+.an-mctbl th.an-mcgrp { text-align: center; border-bottom: 1px solid var(--line) }
+.an-mctbl td.an-mcexit { font-weight: 700 } .an-mctbl tr.an-mchold td { background: color-mix(in srgb, var(--muted) 7%, transparent) }
+.an-hist .an-wftr { fill: color-mix(in srgb, var(--accent) 35%, transparent) }
+.an-hist .an-wfte { fill: color-mix(in srgb, var(--warn) 55%, transparent) } .an-hist .an-wfte.rc { fill: var(--warn) }
+.an-hist .an-wfex { fill: color-mix(in srgb, var(--warn) 22%, transparent); stroke: var(--warn); stroke-dasharray: 2 2; stroke-width: .8 }
+.an-hist .an-wfex.cap { stroke: var(--bad); stroke-width: 1.2 }
+.an-hist .an-wfc { fill: none; stroke-width: 2 } .an-hist .an-wfc.k0 { stroke: var(--buy) } .an-hist .an-wfc.k1 { stroke: var(--ice); stroke-dasharray: 5 3 }
+.an-hist .an-wfg { stroke: var(--line) } .an-hist .an-wfg.base { stroke: var(--muted); stroke-dasharray: 3 3 }
+.an-wfleg { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center }
+.an-wfk { display: inline-block; width: 14px; height: 8px; border-radius: 2px; vertical-align: middle }
+.an-wfk.tr { background: color-mix(in srgb, var(--accent) 35%, transparent) } .an-wfk.te { background: color-mix(in srgb, var(--warn) 55%, transparent) } .an-wfk.rc { background: var(--warn) }
+.an-wfk.ex { background: color-mix(in srgb, var(--warn) 22%, transparent); outline: 1px dashed var(--warn) } .an-wfk.cap { outline: 1.5px solid var(--bad) }
+.an-wfk.c0 { height: 3px; background: var(--buy) } .an-wfk.c1 { height: 3px; background: var(--ice) }
+.an-wfrec { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 160px }
+.an-oftbl tr.an-wfrecent td { background: color-mix(in srgb, var(--warn) 8%, transparent) }
+.an-oftbl td.nowrap, .an-mctbl td { white-space: nowrap } .an-mctbl th { font-size: 12px; line-height: 1.25; vertical-align: bottom }
 .an-offix { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px }
 .an-form label.an-ck { flex-direction: row; align-items: center; gap: 6px; justify-content: flex-start }
 .an-form label.an-ck input { width: auto; min-height: 0; margin: 0 }
@@ -789,6 +809,7 @@ body[data-layout="phone"] .goal-ptable td:nth-child(2) input { width: 58px; }
 .an-oftbl th, .an-oftbl td { white-space: normal; overflow-wrap: anywhere }
 .an-oftbl th:nth-child(1) { width: 21% } .an-oftbl th:nth-child(2) { width: 27% } .an-oftbl th:nth-child(3) { width: 17% }
 .an-oftbl th:nth-child(4) { width: 86px } .an-oftbl td:nth-child(4) .chip { white-space: nowrap }
+.an-oftbl.an-wftbl { table-layout: auto } .an-oftbl.an-wftbl th { width: auto; white-space: nowrap } .an-wftbl span.nowrap { white-space: nowrap }
 </style>
 </head>
 <body>
@@ -1015,7 +1036,7 @@ async function loadFamily() {
 Object.assign(S, { flags: { feedback: true }, fbForm: null, fbList: {}, jsErrors: [] });
 window.addEventListener("error", (e) => { S.jsErrors = [...S.jsErrors, String(e.message || e).slice(0, 200)].slice(-5); });
 window.addEventListener("unhandledrejection", (e) => { S.jsErrors = [...S.jsErrors, String((e.reason && e.reason.message) || e.reason).slice(0, 200)].slice(-5); });
-const APP_VERSION = "2026-12-26e";
+const APP_VERSION = "2026-12-27a";
 
 // ── 오류제보·기능개선 (ADR 0028) ──
 async function loadFlags() {
@@ -5410,6 +5431,9 @@ function bindBacktest() {
     for (const [k] of BT_FIELDS) if (!skip.includes(k)) out[k] = String(p[k] == null ? "" : p[k]).trim();     // 값 검사는 노트북이 (틀리면 이유를 돌려줌) · 다른 방식 칸은 안 보냄
     const pm = (t) => /±|=\s*\+-/.test(String(t || ""));
     if (!out.sweep || pm(out.sweep) !== pm(out.sweep2)) out.sweep2 = "";   // 두 번째 흔들기는 첫 번째와 같은 모양(값 목록끼리 · 민감도 ±끼리 — 12/19)
+    // W9 몬테카를로·전진분석 (12/26): 그 탭에서 [실행]·[다시 실행] 할 때만 같이 돌림 (백테스트 탭 [돌리기]는 예전처럼 백테스트만 — 오래 걸려서)
+    if (S.anTab === "mc" && p.montecarlo && anPc()) { out.montecarlo = true; for (const k of ["mc_paths", "mc_block", "mc_compare", "mc_seed"]) out[k] = String(p[k] == null ? "" : p[k]).trim(); }
+    if (S.anTab === "wf" && p.walk_forward && anPc()) { out.walk_forward = true; for (const k of ["wf_train", "wf_test", "wf_extend"]) out[k] = String(p[k] == null ? "" : p[k]).trim(); }
     S.btForm = { ...f, symbols: syms, more: "" };
     send("refresh", { backtest: out, brief: "백테스트 돌리기 · " + syms.join(", ") }); };
 }
@@ -5442,16 +5466,6 @@ function anHas(b, tab) {        // 이 결과에 그 탭 자료가 있나 (탭 �
   if (tab === "of") return ((b.screen && b.screen.rows) || []).filter((r) => (r.overfit || []).length).length + ((b.screen && b.screen.sweep_checks) || []).length;
   return 0;
 }
-const AN_LATER = {   // 최적화(12/18)·과최적화 진단(12/19) 탭은 화면이 생겨 뺌
-  wf: ["전진분석", "구간 막대(학습·검증) · 검증 구간만 이어 붙인 평가금 vs 보유 · 구간별 결과 표", "--walk-forward --sweep 이름=값,값"],
-  mc: ["몬테카를로", "범위 그림(가운데 50%·하위 5%) · 요약 · 헌법 3조 안내 · 최대 낙폭 분포", "--montecarlo"] };
-function anLater(b, tab) {
-  const [t, what, flag] = AN_LATER[tab], n = anHas(b, tab);
-  return `<section class="card" aria-label="${esc(t)}"><h2>${esc(t)}</h2>
-    <div class="empty">이 탭 화면은 다음 단계에서 만듭니다 — ${esc(what)}.</div>
-    <div class="small muted">${n ? `지금 결과에 이 탭 자료가 ${money(n, 0)}줄 있습니다 (화면이 생기면 바로 보임).` : "지금 결과에는 이 탭 자료가 없습니다."}
-      지금은 노트북에서 <code>autotrader backtest … ${esc(flag)}</code> 로 같은 계산을 표로 볼 수 있습니다.</div></section>`;
-}
 function anFrame(b, p, form, res, run) {
   const live = (S.snap && S.snap.detail && S.snap.detail.backtest) || null;
   const tab = AN_TABS.some(([k, , st]) => k === S.anTab && !st) ? S.anTab : "bt";
@@ -5469,21 +5483,23 @@ function anFrame(b, p, form, res, run) {
         <button class="btn" id="an-save" ${b && b.status === "done" ? "" : "disabled"} title="지금 보는 결과를 파일(.json)로 내려받기">결과 저장</button>
         <button class="btn" id="an-dark" aria-pressed="${dark}">${dark ? "밝게" : "다크"}</button></div></div>
     <nav class="an-tabs" role="tablist" aria-label="분석 탭">${tabs}</nav></section>`;
-  const os = tab === "opt" ? anOptShort(anOptState(b)) + " · " : tab === "of" ? anOfShort(anOfState(b)) + " · " : "";
+  const os = tab === "opt" ? anOptShort(anOptState(b)) + " · " : tab === "of" ? anOfShort(anOfState(b)) + " · "
+    : tab === "mc" ? anMcShort(anMcState(b)) + " · " : tab === "wf" ? anWfShort(anWfState(b)) + " · " : "";
+  const sideT = { opt: "최적화 설정", of: "진단 설정", mc: "몬테카를로 설정", wf: "전진분석 설정" }[tab] || "백테스트 설정";
   const strip = `<aside class="an-strip card" aria-label="설정 (접힘)"><button class="btn an-unfold" id="an-unfold" title="설정 펼치기" aria-expanded="false">▶</button>
-    <div class="an-vt"><b>${tab === "opt" ? "최적화 설정" : tab === "of" ? "진단 설정" : "백테스트 설정"}</b> · ${esc(os + anShort(p))}</div></aside>`;
+    <div class="an-vt"><b>${sideT}</b> · ${esc(os + anShort(p))}</div></aside>`;
   const top = fold ? `<div class="an-sum small"><span class="muted">설정</span> ${esc(os + anShort(p))}
     <button class="btn" id="an-unfold2">설정 펼치기</button><button class="btn primary" id="an-rerun" ${run || S.busy ? "disabled" : ""}>다시 실행</button></div>` : "";
-  const body = tab === "bt" ? anBt(b, res) : tab === "opt" ? anOpt(b) : tab === "of" ? anOf(b) : anLater(b, tab);
-  const repro = `<div class="an-repro small muted">${esc((b && b.screen && b.screen.repro_line) || (b ? "재현 정보 — 이 결과에는 재현 기록이 없습니다 (12/13 전에 돌린 결과)" : "재현 정보 — 결과가 생기면 자료 날짜 범위·코드 커밋·설정·조합 수·시각을 여기에"))}</div>`;
-  return `${head}${opened}<div class="an-body${fold ? " folded" : ""}">${fold ? strip : ""}<div class="an-side${fold ? " hide" : ""}">${tab === "opt" ? anOptForm(b, run) : tab === "of" ? anOfForm(b, run) : ""}${form}</div>
+  const body = tab === "bt" ? anBt(b, res) : tab === "opt" ? anOpt(b) : tab === "of" ? anOf(b) : tab === "mc" ? anMc(b) : anWf(b);
+  const repro = `<div class="an-repro small muted">${esc(((tab === "mc" || tab === "wf") && anW7Repro(b, tab)) || (b && b.screen && b.screen.repro_line) || (b ? "재현 정보 — 이 결과에는 재현 기록이 없습니다 (12/13 전에 돌린 결과)" : "재현 정보 — 결과가 생기면 자료 날짜 범위·코드 커밋·설정·조합 수·시각을 여기에"))}</div>`;
+  return `${head}${opened}<div class="an-body${fold ? " folded" : ""}">${fold ? strip : ""}<div class="an-side${fold ? " hide" : ""}">${tab === "opt" ? anOptForm(b, run) : tab === "of" ? anOfForm(b, run) : tab === "mc" ? anMcForm(b, run) : tab === "wf" ? anWfForm(b, run) : ""}${form}</div>
     <div class="an-main">${top}${body}${repro}</div></div>`;
 }
 function anBind() {
   document.querySelectorAll("[data-antab]").forEach((x) => x.onclick = () => { S.anTab = x.dataset.antab; render(); });
   const fold = (v) => { btRead(); anSet("anFold", v ? "1" : "0"); render(); };
   for (const [id, v] of [["an-fold", true], ["an-unfold", false], ["an-unfold2", false]]) { const el = document.getElementById(id); if (el) el.onclick = () => fold(v); }
-  const rr = document.getElementById("an-rerun"); if (rr) rr.onclick = () => { const go = document.getElementById("bt-go"); if (go) go.click(); };
+  const rr = document.getElementById("an-rerun"); if (rr) rr.onclick = () => { const go = document.getElementById(S.anTab === "mc" ? "an-mc-go" : S.anTab === "wf" ? "an-wf-go" : "bt-go") || document.getElementById("bt-go"); if (go) go.click(); };
   const dk = document.getElementById("an-dark");
   if (dk) dk.onclick = () => { const t = dk.getAttribute("aria-pressed") === "true" ? "light" : "dark"; document.documentElement.dataset.theme = t; anSet("theme", t); render(); };
   const sv = document.getElementById("an-save");
@@ -5497,13 +5513,15 @@ function anBind() {
       if (f.size > 30 * 1024 * 1024) { S.msg = { bad: true, text: "파일이 너무 큽니다 (30MB 까지)" }; render(); return; }
       const rd = new FileReader();
       rd.onload = () => { try { const j = JSON.parse(String(rd.result)); if (!j || typeof j !== "object" || !("summary" in j || "single" in j)) throw new Error("x");
-        S.anOpened = { name: f.name, data: { ...j, status: j.status || "done" } }; S.anTab = "bt"; S.anRow = null; S.anZoom = null; S.anOptG = null; S.anOptPick = null; S.anOf = null; S.anOfRow = null; }
+        S.anOpened = { name: f.name, data: { ...j, status: j.status || "done" } }; S.anTab = "bt"; S.anRow = null; S.anZoom = null; S.anOptG = null; S.anOptPick = null; S.anOf = null; S.anOfRow = null; S.anMcRow = null; S.anWfRow = null; S.anWfPick = 0; }
         catch (e) { S.msg = { bad: true, text: "백테스트 결과 파일이 아닙니다 (결과 저장으로 받은 .json 만 열 수 있음)" }; } render(); };
       rd.readAsText(f); }; }
   const cl = document.getElementById("an-close"); if (cl) cl.onclick = () => { S.anOpened = null; render(); };
   anBtBind();
   anOptBind();
   anOfBind();
+  anMcBind();
+  anWfBind();
 }
 // ── W9 2단계: 백테스트 탭 (명세 2절, 시안 Main — 12/18) ──
 // 경고 칩 줄 · 차트(평가금·주가·낙폭 세 띠 — 한 띠에 눈금 하나, 같은 날짜 축) · 성과 10칸(큰 = 기본 체결, 작은 = 보수 체결) · 아래 목록 탭.
@@ -6187,6 +6205,276 @@ function anOfBind() {
     const url = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = `${r.symbol}-${r.strategy}-overfit.csv`.replace(/[^\w.-]/g, "_");
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
+}
+// ── W9 남은 탭: 몬테카를로 (명세 6절, 시안 MonteCarlo — 12/26) · 전진분석 (명세 5절, 시안 WalkForward — 12/26) ──
+// 계산은 노트북(backtest/montecarlo.py·walkforward.py, ADR 0086 W7) 그대로 — 화면은 결과 칸을 보여 주기만. 기준값은 config/montecarlo.json·walkforward.json
+// (현황 detail.bt_w7 · 결과 repro.w7) 에서 읽고 하드코딩하지 않음. 설정 칸은 이번 실행만 바꿈 (결과에 '기준값 아님'). 낙폭 칸 이름은 설정의 mdd_level_names 그대로 (12/14 사용자).
+const anW7Cfg = (b) => { const d = (S.snap && S.snap.detail && S.snap.detail.bt_w7) || {}, rp = (b && b.repro && b.repro.w7) || {};
+  return { mc: d.montecarlo || (rp.montecarlo && rp.montecarlo.config) || { paths: 1000, block_mean_days: 20, block_compare_days: 60, seed: null, mdd_levels_pct: [50, 70, 90], mdd_level_names: { 90: "퇴출 수준" } },
+    wf: d.walkforward || (rp.walkforward && rp.walkforward.config) || { train_years: 3, test_years: 1, max_extend_months: 12, pick: "calmar", compare_picks: ["cagr_twr"], recent: 2, modes: ["rolling", "anchored"] },
+    picks: d.picks || { cagr_twr: "시간가중 연 수익", calmar: "칼마(연 수익 ÷ 최대 낙폭)", irr: "IRR" } }; };
+const anLv = (L) => String(Number(L));
+const anLvName = (L, cfg) => ((cfg && cfg.mdd_level_names) || {})[anLv(L)] || `낙폭 ${anLv(L)}% 넘음`;
+const anIntOk = (v, lo, hi, empty) => (empty && String(v).trim() === "") || (/^\d+$/.test(String(v).trim()) && Number(v) >= lo && Number(v) <= hi);
+const anField = (t, id, v, w = 76, ph = "") => `<label class="small muted" style="display:flex;flex-direction:column;gap:4px">${t}<input type="text" inputmode="numeric" class="num" id="${id}" value="${esc(v == null ? "" : String(v))}" placeholder="${esc(ph)}" style="width:${w}px"></label>`;
+const anCsvSave = (rows, name) => { const q = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const url = URL.createObjectURL(new Blob(["﻿" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = name.replace(/[^\w.-]/g, "_"); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
+function anW7Repro(b, tab) {        // 다른 탭과 같은 재현 정보 줄 + 이 탭의 씨앗값·쓴 자료 기간
+  const base = (b && b.screen && b.screen.repro_line) || "", rp = (b && b.repro && b.repro.w7) || {};
+  if (tab === "mc") { const m = rp.montecarlo; if (!m) return base;
+    const seeds = (m.seeds || []).map((x) => `${x[0]} ${(BT_STRATS.find((s) => s[0] === x[1]) || [x[1], x[1]])[1]} ${anN(x[2])}일 ${x[3]}`);
+    const data = (m.data || []).map((x) => `${x[0]} ${x[1]}~${x[2]}`).join(", ");
+    return `${base} · 몬테카를로 씨앗값 ${seeds.slice(0, 6).join(" / ")}${seeds.length > 6 ? ` 외 ${seeds.length - 6}개` : ""} · 쓴 자료 ${data || "-"}`; }
+  if (tab === "wf") { const w = rp.walkforward; if (!w) return base;
+    return `${base} · 전진분석 쓴 자료 ${(w.data || []).map((x) => `${x[0]} ${x[1]}~${x[2]}`).join(", ") || "-"}`; }
+  return base;
+}
+// ── 몬테카를로 ──
+function anMcState(b) {
+  if (S.anMc) return S.anMc;
+  const c = anW7Cfg(b).mc, p = (b && b.params) || {}, mine = !!p.montecarlo;
+  S.anMc = { paths: mine && p.mc_paths ? p.mc_paths : String(c.paths), block: mine && p.mc_block ? p.mc_block : String(c.block_mean_days),
+    compare: mine && p.mc_compare !== "" && p.mc_compare != null ? p.mc_compare : String(c.block_compare_days || 0), seed: mine && p.mc_seed ? p.mc_seed : (c.seed == null ? "" : String(c.seed)) };
+  return S.anMc;
+}
+const anMcShort = (o) => `경로 ${anN(o.paths)}개 · 묶음 ${o.block}일${Number(o.compare) ? `·${o.compare}일` : ""}${o.seed ? ` · 씨앗값 ${o.seed}` : ""}`;
+function anMcRead() { const o = S.anMc; if (!o) return; for (const k of ["paths", "block", "compare", "seed"]) { const el = document.getElementById("an-mc-" + k); if (el) o[k] = el.value.trim(); } }
+const anMcOk = (o) => anIntOk(o.paths, 20, 5000) && anIntOk(o.block, 1, 250) && anIntOk(o.compare, 0, 250) && anIntOk(o.seed, 0, 2147483647, true);
+function anMcForm(b, run) {
+  const o = anMcState(b), c = anW7Cfg(b).mc, p = (b && b.params) || btParams(S.snap && S.snap.detail);
+  const rows = ((b && b.montecarlo) || []).filter((r) => !r.na);
+  const data = [...new Set(rows.map((r) => `${r.source} ${r.data_from} ~ ${r.data_to}${r.leverage > 1 ? ` → 합성 ${r.leverage}배` : ""}`))];
+  const diff = [[o.paths, c.paths, "경로 수"], [o.block, c.block_mean_days, "묶음 평균"], [o.compare, c.block_compare_days || 0, "나란히 묶음"], [o.seed, c.seed == null ? "" : c.seed, "씨앗값"]]
+    .filter(([v, d]) => String(v).trim() !== String(d)).map((x) => x[2]);
+  const lv = (c.mdd_levels_pct || []).map((L) => `${anLvName(L, c)}${anLvName(L, c).startsWith("낙폭") ? "" : ` (낙폭 ${anLv(L)}%)`}`).join(" · ");
+  const yrs = (S.btForm && S.btForm.years) || p.years || 3;
+  return `<section class="card an-form" aria-label="몬테카를로 설정"><h2>몬테카를로 설정</h2>
+    <div class="small muted" style="margin:4px 0">대상 — 아래 백테스트 설정의 종목·전략, 지금 값 한 줄씩 (보유는 같은 표에서 비교하려고 같이 돌림 · 매개변수 흔들기 칸은 비우고 돌림)</div>
+    <div class="small muted" style="margin:10px 0 2px">경로 만드는 방법 — 묶음 섞기: 기초지수 일봉을 무작위 길이 묶음째 섞어 이어 붙임 (3배 종목은 합성 3배로)</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${anField("경로 수", "an-mc-paths", o.paths)}${anField("묶음 평균(일)", "an-mc-block", o.block, 72)}${anField("나란히 묶음(일, 0 = 안 함)", "an-mc-compare", o.compare, 72)}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">${anField("씨앗값 (비우면 종목·전략마다 정해진 값)", "an-mc-seed", o.seed, 130, "자동")}</div>
+    <div class="small muted" style="margin-top:8px">경로 길이 = 백테스트 설정의 기간 <b>${anN(yrs)}년</b> · 앞 ${anN(c.warmup_days || 0)}거래일은 긴 신호 데우기만</div>
+    <div class="small muted" style="margin:10px 0 2px">쓴 자료 기간</div>
+    <div class="small">${data.length ? data.map(esc).join("<br>") : "돌리면 여기에 — 3배 종목은 기초지수 긴 일봉 전체 (2000~02·2008 하락장 포함)"}</div>
+    <div class="small muted" style="margin:10px 0 2px">기준값 — 노트북 설정(config/montecarlo.json)</div>
+    <ul class="small an-ofcrit"><li>경로 <b>${anN(c.paths)}개</b> · 묶음 평균 <b>${anN(c.block_mean_days)}일</b>${c.block_compare_days ? ` + 나란히 <b>${anN(c.block_compare_days)}일</b>` : ""} · 씨앗값 ${c.seed == null ? "자동" : `<b>${esc(String(c.seed))}</b>`}</li>
+      <li>낙폭 칸 — ${esc(lv)}</li></ul>
+    ${diff.length ? `<div class="small warn-t">기준값과 다름: ${esc(diff.join(" · "))} — 이번 실행만 (결과에 '기준값 아님' 표시)</div>` : ""}
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="an-mc-go" ${run || S.busy || !anMcOk(o) ? "disabled" : ""}>${run ? "계산 중…" : "몬테카를로 실행"}</button>
+      <button class="btn" id="an-mc-reset">기준값으로</button></div>
+    <div class="small muted" style="margin-top:6px">경로 ${anN(o.paths)}개 × 묶음 ${Number(o.compare) && o.compare !== o.block ? 2 : 1}가지 × 전략마다 — 오래 걸립니다 (노트북에서 따로 돌고, 다른 탭으로 옮겨도 계속).</div></section>`;
+}
+function anMcHist(r, cfg) {
+  const h = r && r.mdd_hist;
+  if (!h || !h.length) return `<div class="empty small">이 결과에는 경로별 최대 낙폭 분포가 없습니다 (12/26 전 결과) — 다시 실행하면 보입니다.</div>`;
+  const Wd = 520, Ht = 160, pl = 8, pr = 8, pt = 24, pb = 26, n = h.length, step = 100 / n, mx = Math.max(...h, 1);
+  const X = (pct) => pl + (pct / 100) * (Wd - pl - pr);       // 왼쪽 0% → 오른쪽 −100%
+  const lv = (r.mdd_levels_pct || cfg.mdd_levels_pct || []).map(Number);
+  const bars = h.map((c, k) => { const x0 = X(k * step), x1 = X((k + 1) * step), y = pt + (1 - c / mx) * (Ht - pt - pb), deep = lv.length && k * step >= Math.min(...lv);
+    return `<rect x="${(x0 + 0.5).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, x1 - x0 - 1).toFixed(1)}" height="${(Ht - pb - y).toFixed(1)}" class="an-hbar${deep ? " deep" : ""}"><title>최대 낙폭 −${anN(k * step)}% ~ −${anN((k + 1) * step)}% · 경로 ${anN(c)}개</title></rect>`; }).join("");
+  const lines = lv.map((L) => `<line x1="${X(L).toFixed(1)}" x2="${X(L).toFixed(1)}" y1="${pt - 4}" y2="${Ht - pb}" class="an-mcl"/><text x="${X(L).toFixed(1)}" y="${pt - 8}" text-anchor="middle" class="an-hlab mc">${esc(anLvName(L, cfg).startsWith("낙폭") ? "−" + anLv(L) + "%" : anLvName(L, cfg))}</text>`).join("");
+  const ticks = [0, 1, 2, 3, 4].map((k) => k * 25).map((t) => `<text x="${X(t).toFixed(1)}" y="${Ht - 8}" text-anchor="${t === 0 ? "start" : t === 100 ? "end" : "middle"}" class="an-ax">${t ? "−" + t : 0}%</text>`).join("");
+  return `<svg viewBox="0 0 ${Wd} ${Ht}" class="an-hist" role="img" aria-label="경로별 최대 낙폭 분포">${bars}${lines}${ticks}</svg>
+    <div class="small muted">막대 = 가상 경로 ${anN(r.paths)}개의 최대 낙폭 분포 (${anN(step)}%p 칸) · 세로선 = 낙폭 기준 · 진한 막대 = 가장 얕은 기준보다 깊었던 경로</div>`;
+}
+function anMc(b) {
+  if (!b) return `<section class="card"><div class="empty">아직 돌린 결과가 없습니다 — 왼쪽 몬테카를로 설정에서 [몬테카를로 실행].</div></section>`;
+  if (b.status === "running") return `<section class="card"><div class="empty">⏳ 노트북에서 계산 중 — 끝나면 몬테카를로 결과가 여기에 나옵니다 (다른 탭으로 옮겨도 계속).</div></section>`;
+  const all = (b && b.montecarlo) || [];
+  if (b.status !== "done" || !all.length) return `<section class="card" aria-label="몬테카를로"><h2>몬테카를로</h2><div class="empty">이 결과에는 몬테카를로가 없습니다 — 왼쪽 [몬테카를로 실행].</div></section>`;
+  const cfg = anW7Cfg(b).mc, real = all.filter((r) => !r.na);
+  const blocks = [...new Set(real.map((r) => Number(r.block_mean_days)))];
+  const lv = ((real[0] && real[0].mdd_levels_pct) || cfg.mdd_levels_pct || []).map(Number);
+  const syms = [...new Set(all.map((r) => r.symbol))];
+  const at = (sym, st, bl) => real.find((r) => r.symbol === sym && r.strategy === st && Number(r.block_mean_days) === bl);
+  const over = (r, L) => { const v = r && r.mdd_over ? r.mdd_over[anLv(L)] : null; return v == null ? "-" : anN(v, 1) + "%"; };
+  const named = (L) => !anLvName(L, cfg).startsWith("낙폭");
+  const head = `<tr><th rowspan="2">전략</th>${blocks.map((bl) => `<th colspan="${2 + lv.length}" class="an-mcgrp">묶음 평균 ${anN(bl)}일</th>`).join("")}</tr>
+    <tr>${blocks.map(() => `<th>연 수익<br>하위 5%</th><th>연 수익<br>중간</th>${lv.map((L) => `<th>${named(L) ? `${esc(anLvName(L, cfg))}<br>(${anLv(L)}%)` : `낙폭<br>${anLv(L)}% 넘음`}</th>`).join("")}`).join("")}</tr>`;
+  const tables = syms.map((sym) => { const sts = [...new Set(all.filter((r) => r.symbol === sym).map((r) => r.strategy))].sort((x, y) => (x === "hold") - (y === "hold"));
+    const body = sts.map((st) => { const na = all.find((r) => r.symbol === sym && r.strategy === st && r.na), one = all.find((r) => r.symbol === sym && r.strategy === st);
+      const lab = `${esc(one.label)}${st === "hold" ? ' <span class="chip">비교</span>' : ""}`;
+      if (na) return `<tr class="muted"><td>${lab}</td><td colspan="${blocks.length * (2 + lv.length)}" class="small">해당 없음 — ${esc(na.why || na.text)}</td></tr>`;
+      return `<tr class="${st === "hold" ? "an-mchold" : ""}"><td>${lab}</td>${blocks.map((bl) => { const r = at(sym, st, bl);
+        return `<td class="num ${pnlClass(r && r.cagr_p5)}">${anP(r && r.cagr_p5)}</td><td class="num">${anP(r && r.cagr_p50)}</td>${lv.map((L) => `<td class="num${named(L) ? " an-mcexit" : ""}">${over(r, L)}</td>`).join("")}`; }).join("")}</tr>`; }).join("");
+    const src = real.find((r) => r.symbol === sym);
+    return `<section class="card" aria-label="${esc(sym)} 몬테카를로"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2>${esc(sym)} <span class="small muted">· ${src ? `${anN(src.paths)}개 경로 × ${anN(src.years)}년 · 자료 ${esc(src.source)} ${esc(src.data_from)} ~ ${esc(src.data_to)}${src.leverage > 1 ? ` → 합성 ${src.leverage}배` : ""}` : "해당 없음"}</span></h2></div>
+      <div class="scroll"><table class="tbl small an-mctbl"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`; }).join("");
+  const r0 = real[0] || {}, warn = [];
+  if (r0.paths && r0.paths_cfg && r0.paths !== r0.paths_cfg) warn.push(`경로 ${anN(r0.paths)}개 — 기준값 ${anN(r0.paths_cfg)}개가 아님 (빠른 확인용)`);
+  const chK = { block_mean_days: "묶음 평균 길이", block_compare_days: "나란히 묶음 길이", seed: "씨앗값" };
+  const ch = (r0.changed || []).filter((k) => chK[k]).map((k) => chK[k]);
+  if (ch.length) warn.push(`이번 실행만 바꾼 값: ${ch.join(" · ")} (config/montecarlo.json 기준값이 아님)`);
+  const chips = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${warn.map((w) => `<span class="chip an-chip warn"><b aria-hidden="true">!</b> ${esc(w)}</span>`).join("")}
+    ${lv.filter(named).map((L) => `<span class="chip an-chip"><b aria-hidden="true">i</b> ${esc(anLvName(L, cfg))} = 최대 낙폭 ${anLv(L)}% 넘음 — 회복에 +${anN((1 / (1 - L / 100) - 1) * 100)}% 필요</span>`).join("")}</div>`;
+  const law = `<section class="card an-ofsum" aria-label="헌법 3조"><div><b>헌법 제3조 생존 우선</b> — 시장에서 퇴출될 정도의 위험을 감수하지 않는다.</div>
+    <div class="small" style="margin-top:4px">그래서 이 탭은 중간 값이 아니라 <b>연 수익 하위 5%</b>와 <b>${esc(lv.filter(named).map((L) => anLvName(L, cfg)).join("·") || "가장 깊은 낙폭")} 칸</b>으로 봅니다. 보유 줄과 견주어 더 버티는지 확인합니다.</div></section>`;
+  const picks = real.filter((r) => Number(r.block_mean_days) === blocks[0]);
+  const sel = picks.find((r) => anKey(r) === S.anMcRow) || picks.find((r) => r.strategy !== "hold") || picks[0];
+  const selB = sel ? real.find((r) => anKey(r) === anKey(sel) && Number(r.block_mean_days) === Number(S.anMcBlock)) || sel : null;
+  const pick = picks.length > 1 ? `<div class="row an-rowpick" style="gap:6px;flex-wrap:wrap" role="group" aria-label="분포를 볼 줄">${picks.map((x) => `<button class="chip btchip ${anKey(x) === anKey(sel) ? "on" : ""}" data-anmcrow="${esc(anKey(x))}" aria-pressed="${anKey(x) === anKey(sel)}">${esc(x.symbol)} · ${esc(x.label)}</button>`).join("")}</div>` : "";
+  const bpick = blocks.length > 1 ? `<div class="row" style="gap:6px" role="group" aria-label="묶음 길이">${blocks.map((bl) => `<button class="chip btchip ${selB && Number(selB.block_mean_days) === bl ? "on" : ""}" data-anmcblk="${bl}">묶음 ${anN(bl)}일</button>`).join("")}</div>` : "";
+  const dist = selB ? `<section class="card" aria-label="경로별 최대 낙폭"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2>경로별 최대 낙폭 <span class="small muted">· ${esc(selB.symbol)} ${esc(selB.label)} · 묶음 ${anN(selB.block_mean_days)}일</span></h2>${bpick}</div>
+    ${anMcHist(selB, cfg)}<div class="small">최대 낙폭 중간 ${anP(selB.mdd_p50)} · 하위 5% ${anP(selB.mdd_p5)} · 최악 연속 손실 ${selB.loss_streak_max == null ? "-" : anN(selB.loss_streak_max) + "싸이클"} · 완료 싸이클 중간 ${anN(selB.cycles_p50)}</div></section>` : "";
+  return `${chips}${law}${tables}<div class="row" style="justify-content:flex-end;margin:-4px 0 10px"><button class="btn" id="an-mc-csv">엑셀로 저장</button></div>${pick}${dist}
+    <div class="an-note small">몬테카를로는 판단 자료입니다. 가상 경로라 실제 미래와 다를 수 있고, 진행 중 전략 값을 바꾸려면 단독 결정 + 이중 확인을 거칩니다.</div>`;
+}
+function anMcBind() {
+  const b = (S.anOpened && S.anOpened.data) || (S.snap && S.snap.detail && S.snap.detail.backtest);
+  document.querySelectorAll("[data-anmcrow]").forEach((x) => x.onclick = () => { S.anMcRow = x.dataset.anmcrow; render(); });
+  document.querySelectorAll("[data-anmcblk]").forEach((x) => x.onclick = () => { S.anMcBlock = x.dataset.anmcblk; render(); });
+  const o = S.anMc, go = document.getElementById("an-mc-go");
+  for (const k of ["paths", "block", "compare", "seed"]) { const el = document.getElementById("an-mc-" + k); if (el) { el.oninput = () => { anMcRead(); if (go && !S.busy) go.disabled = !anMcOk(o); }; el.onchange = () => { anMcRead(); render(); }; } }
+  const rs = document.getElementById("an-mc-reset");
+  if (rs) rs.onclick = () => { const c = anW7Cfg(b).mc; S.anMc = { paths: String(c.paths), block: String(c.block_mean_days), compare: String(c.block_compare_days || 0), seed: c.seed == null ? "" : String(c.seed) }; render(); };
+  if (go) go.onclick = () => { anMcRead(); if (!o || !anMcOk(o)) { S.msg = { bad: true, text: "경로 수 20~5,000 · 묶음 1~250일 · 나란히 0~250일 · 씨앗값은 0 이상 정수(비우면 자동)" }; render(); return; }
+    const c = anW7Cfg(b).mc, f = btRead(), st = new Set(btParams(S.snap && S.snap.detail).strategies || []); st.add("hold");
+    f.montecarlo = true; f.mc_paths = String(o.paths) === String(c.paths) ? "" : o.paths; f.mc_block = String(o.block) === String(c.block_mean_days) ? "" : o.block;
+    f.mc_compare = String(o.compare) === String(c.block_compare_days || 0) ? "" : o.compare; f.mc_seed = String(o.seed) === String(c.seed == null ? "" : c.seed) ? "" : o.seed;
+    f.sweep = ""; f.sweep2 = "";            // 흔들기를 켜 두면 그 전략이 흔든 변형으로 바뀌어 몬테카를로 표에서 빠짐 → 지금 값 한 줄로
+    f.strategies = BT_STRATS.map(([k]) => k).filter((k) => st.has(k)); S.btForm = f; S.anMcRow = null; render();
+    const g2 = document.getElementById("bt-go"); if (g2) g2.click(); };
+  const cv = document.getElementById("an-mc-csv");
+  if (cv && b) cv.onclick = () => { const cfg = anW7Cfg(b).mc, rows = (b.montecarlo || []), lv = ((rows.find((r) => !r.na) || {}).mdd_levels_pct || cfg.mdd_levels_pct || []).map(Number);
+    anCsvSave([["종목", "전략", "묶음 평균(일)", "경로 수", "씨앗값", "자료", "자료 시작", "자료 끝", "연 수익 하위 5%", "연 수익 중간", "연 수익 상위 5%", ...lv.map((L) => anLvName(L, cfg) + " 경로 %"), "최대 낙폭 중간", "최대 낙폭 하위 5%", "최악 연속 손실"],
+      ...rows.map((r) => r.na ? [r.symbol, r.label, "", "", "", "", "", "", "해당 없음 — " + (r.why || r.text)]
+        : [r.symbol, r.label, r.block_mean_days, r.paths, r.seed, r.source, r.data_from, r.data_to, r.cagr_p5, r.cagr_p50, r.cagr_p95, ...lv.map((L) => (r.mdd_over || {})[anLv(L)]), r.mdd_p50, r.mdd_p5, r.loss_streak_max])], "montecarlo.csv"); };
+}
+// ── 전진분석 ──
+function anWfState(b) {
+  if (S.anWf) return S.anWf;
+  const c = anW7Cfg(b).wf, p = (b && b.params) || {}, f = S.btForm || {}, mine = !!p.walk_forward;
+  const sw = String(f.sweep || p.sweep || ""), m = sw.match(/^([a-z0-9-]+)=([0-9.,\s]+)$/);
+  S.anWf = { train: mine && p.wf_train ? p.wf_train : String(c.train_years), test: mine && p.wf_test ? p.wf_test : String(c.test_years),
+    extend: mine && p.wf_extend !== "" && p.wf_extend != null ? p.wf_extend : String(c.max_extend_months),
+    n: m && anOptP(m[1]) ? m[1] : "", vals: m && anOptP(m[1]) ? m[2].replace(/\s/g, "") : "" };
+  return S.anWf;
+}
+const anWfVals = (o) => String(o.vals || "").split(",").map((x) => x.trim()).filter(Boolean);
+const anWfOk = (o) => anIntOk(o.train, 1, 10) && anIntOk(o.test, 1, 5) && anIntOk(o.extend, 0, 36) && (!o.n || (anWfVals(o).length >= 2 && anWfVals(o).length <= 7 && anWfVals(o).every((v) => isFinite(Number(v)) && Number(v) > 0)));
+const anWfShort = (o) => `학습 ${o.train}년 · 검증 ${o.test}년 · 연장 ${o.extend}달${o.n ? ` · ${(anOptP(o.n) || [o.n, o.n])[1]} ${anWfVals(o).length}개` : " · 값 고정"}`;
+function anWfRead() { const o = S.anWf; if (!o) return; for (const k of ["train", "test", "extend", "vals"]) { const el = document.getElementById("an-wf-" + k); if (el) o[k] = el.value.trim(); } }
+function anWfForm(b, run) {
+  const o = anWfState(b), w = anW7Cfg(b), c = w.wf, opts = (list, cur) => list.map(([k, l]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const diff = [[o.train, c.train_years, "학습"], [o.test, c.test_years, "검증"], [o.extend, c.max_extend_months, "최대 연장"]].filter(([v, d]) => String(v) !== String(d)).map((x) => x[2]);
+  const pk = (k) => esc(w.picks[k] || k), n = anWfVals(o).length;
+  return `<section class="card an-form" aria-label="전진분석 설정"><h2>전진분석 설정</h2>
+    <div class="small muted" style="margin:4px 0">대상 — 아래 백테스트 설정의 종목·전략 (자료 전체 기간)</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">${anField("학습(년)", "an-wf-train", o.train, 60)}${anField("검증(년)", "an-wf-test", o.test, 60)}${anField("최대 연장(달)", "an-wf-extend", o.extend, 70)}</div>
+    <div class="small muted" style="margin-top:6px">나누는 방법 — ${(c.modes || []).map((m) => m === "rolling" ? "회전식(학습 길이 고정·함께 밀기)" : "고정식(시작점 고정·학습이 길어짐)").join(" · ")} 둘 다</div>
+    <div class="small muted" style="margin-top:4px">구간 끝 — <b>싸이클이 끝날 때까지 이어 감</b> (강제 정리 없음) · 최대 연장에 닿으면 팔지 않고 그날 시가로 평가만</div>
+    <div class="small muted" style="margin:10px 0 2px">고를 값 (학습 구간에서 가장 좋은 값을 다음 검증 구간에)</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="small muted" style="display:flex;flex-direction:column;gap:4px">매개변수<select id="an-wf-n"><option value="" ${o.n ? "" : "selected"}>없음 — 값 고정</option>${opts(AN_OPT_P.map((x) => [x[0], x[1]]), o.n)}</select></label>
+      ${o.n ? `<label class="small muted" style="display:flex;flex-direction:column;gap:4px">후보 값 (쉼표, 2~7개)<input type="text" id="an-wf-vals" value="${esc(o.vals)}" placeholder="예: 10,12,14" style="width:150px"></label>` : ""}</div>
+    <div class="small muted" style="margin:10px 0 2px">기준값 — 노트북 설정(config/walkforward.json)</div>
+    <ul class="small an-ofcrit"><li>학습 <b>${anN(c.train_years)}년</b> → 검증 <b>${anN(c.test_years)}년</b> · 최대 연장 <b>${anN(c.max_extend_months)}달</b> · 최근 <b>${anN(c.recent)}구간</b> 따로</li>
+      <li>고르는 기준 <b>${pk(c.pick)}</b>${(c.compare_picks || []).length ? ` + 나란히 ${c.compare_picks.map(pk).join(" · ")}` : ""}</li></ul>
+    ${diff.length ? `<div class="small warn-t">기준값과 다름: ${esc(diff.join(" · "))} — 이번 실행만 (결과에 '기준값 아님' 표시)</div>` : ""}
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" id="an-wf-go" ${run || S.busy || !anWfOk(o) ? "disabled" : ""}>${run ? "계산 중…" : "전진분석 실행"}</button><button class="btn" id="an-wf-reset">기준값으로</button></div>
+    <div class="small muted" style="margin-top:6px">${o.n ? `후보 ${n}개 × 구간마다 학습 × 방식 2가지 × 기준 ${1 + (c.compare_picks || []).length}가지` : "값 고정 — 고르지 않아 방식 1가지"} — 종목·기간 밖 나머지 값은 아래 백테스트 설정 그대로.</div></section>`;
+}
+function anWfBars(r) {
+  const fs = r.folds || []; if (!fs.length) return "";
+  const t = (s) => new Date(s + "T00:00:00Z").getTime(), t0 = Math.min(...fs.map((f) => t(f.train_from || f.test_from))), t1 = Math.max(...fs.map((f) => t(f.end)));
+  const Wd = 720, row = 12, pt = 6, pl = 34, pr = 8, Ht = pt + fs.length * row + 22, X = (v) => pl + (v - t0) / ((t1 - t0) || 1) * (Wd - pl - pr), rc = fs.length - (r.recent || []).length;
+  const bars = fs.map((f, k) => { const y = pt + k * row, re = k >= rc;
+    return `<text x="${pl - 4}" y="${y + 9}" text-anchor="end" class="an-ax">#${k + 1}</text>
+      ${f.train_from ? `<rect x="${X(t(f.train_from)).toFixed(1)}" y="${y + 1}" width="${Math.max(1, X(t(f.train_to)) - X(t(f.train_from))).toFixed(1)}" height="${row - 3}" class="an-wftr"><title>#${k + 1} 학습 ${f.train_from} ~ ${f.train_to}</title></rect>` : ""}
+      <rect x="${X(t(f.test_from)).toFixed(1)}" y="${y + 1}" width="${Math.max(1, X(t(f.test_to)) - X(t(f.test_from))).toFixed(1)}" height="${row - 3}" class="an-wfte${re ? " rc" : ""}"><title>#${k + 1} 검증 ${f.test_from} ~ ${f.test_to} · 고른 값 ${esc(f.chosen)}</title></rect>
+      ${f.extended_days ? `<rect x="${X(t(f.test_to)).toFixed(1)}" y="${y + 1}" width="${Math.max(1, X(t(f.end)) - X(t(f.test_to))).toFixed(1)}" height="${row - 3}" class="an-wfex${f.cap_hit ? " cap" : ""}"><title>#${k + 1} 싸이클 끝까지 이어 감 ~ ${f.end} (+${f.extended_days}일)${f.cap_hit ? " · 연장 한도 닿음" : ""}</title></rect>` : ""}`; }).join("");
+  const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear(), stp = Math.max(1, Math.ceil((y1 - y0) / 8));
+  const ticks = []; for (let y = y0 + 1; y <= y1; y += stp) ticks.push(`<text x="${X(Date.UTC(y, 0, 1)).toFixed(1)}" y="${Ht - 6}" text-anchor="middle" class="an-ax">${y}</text>`);
+  return `<svg viewBox="0 0 ${Wd} ${Ht}" class="an-hist" role="img" aria-label="구간 나누기">${bars}${ticks.join("")}</svg>
+    <div class="small muted an-wfleg"><i class="an-wfk tr"></i> 학습 — 여기서 값을 고름 · <i class="an-wfk te"></i> 검증 — 고른 값을 그대로 · <i class="an-wfk rc"></i> 최근 ${anN((r.recent || []).length)}구간 · <i class="an-wfk ex"></i> 싸이클 끝까지 이어 감 · <i class="an-wfk cap"></i> 연장 한도 닿음</div>`;
+}
+function anWfCurve(rs, names) {
+  const ok = rs.filter((r) => (r.curve || []).length > 1); if (!ok.length) return `<div class="empty small">이 결과에는 이어 붙인 곡선이 없습니다 (12/26 전 결과) — 다시 실행하면 보입니다.</div>`;
+  const t = (s) => new Date(s + "T00:00:00Z").getTime(), all = ok.flatMap((r) => r.curve);
+  const t0 = Math.min(...all.map((p) => t(p[0]))), t1 = Math.max(...all.map((p) => t(p[0]))), lo = Math.log(Math.min(...all.map((p) => p[1]), 1)), hi = Math.log(Math.max(...all.map((p) => p[1]), 1));
+  const Wd = 720, Ht = 220, pl = 54, pr = 10, pt = 10, pb = 24, X = (v) => pl + (v - t0) / ((t1 - t0) || 1) * (Wd - pl - pr), Y = (v) => pt + (1 - (Math.log(v) - lo) / ((hi - lo) || 1)) * (Ht - pt - pb);
+  const path = (r) => r.curve.map((p, k) => `${k ? "L" : "M"}${X(t(p[0])).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const lines = ok.map((r, k) => `<path d="${path(r)}" class="an-wfc k${k}"><title>${esc(names[k] || "")}</title></path>`).join("");
+  const gy = [Math.exp(lo), 1, Math.exp(hi)].filter((v, k) => k === 1 || Math.abs(Math.log(v)) > 0.05).map((v) => `<line x1="${pl}" x2="${Wd - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="an-wfg${v === 1 ? " base" : ""}"/><text x="${pl - 4}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="an-ax">${anP(v - 1, 0)}</text>`).join("");
+  const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear(), stp = Math.max(1, Math.ceil((y1 - y0) / 8));
+  const ticks = []; for (let y = y0 + 1; y <= y1; y += stp) ticks.push(`<text x="${X(Date.UTC(y, 0, 1)).toFixed(1)}" y="${Ht - 6}" text-anchor="middle" class="an-ax">${y}</text>`);
+  return `<svg viewBox="0 0 ${Wd} ${Ht}" class="an-hist" role="img" aria-label="검증 구간만 이어 붙인 평가금">${gy}${lines}${ticks.join("")}</svg>
+    <div class="small muted an-wfleg">${ok.map((r, k) => `<i class="an-wfk c${k}"></i> ${esc(names[k] || "")}`).join(" · ")} · 세로 = 로그 눈금 · 처음 = 0% (검증 구간만, 시간가중)</div>`;
+}
+const anWfKey = (r) => `${r.symbol}|${r.mode}|${(r.candidates || []).join("/")}`;
+const anYm = (d) => d ? String(d).slice(0, 7).replace("-", ".") : "-";
+function anWfTrim(cands) {          // 후보 이름의 같은 앞부분('8Buy V4.0 · ')은 빼고 다른 값만 (표가 좁아서)
+  const cs = cands || []; if (cs.length < 2) return (x) => x;
+  let pre = cs[0]; for (const c of cs) while (pre && !c.startsWith(pre)) pre = pre.slice(0, -1);
+  const k = pre.lastIndexOf("· "), cut = k >= 0 ? k + 2 : 0, head = pre.slice(0, cut);
+  return (x) => cut && String(x || "").startsWith(head) ? String(x).slice(cut) : String(x || "");
+}
+function anWf(b) {
+  if (!b) return `<section class="card"><div class="empty">아직 돌린 결과가 없습니다 — 왼쪽 전진분석 설정에서 [전진분석 실행].</div></section>`;
+  if (b.status === "running") return `<section class="card"><div class="empty">⏳ 노트북에서 계산 중 — 끝나면 전진분석 결과가 여기에 나옵니다 (다른 탭으로 옮겨도 계속).</div></section>`;
+  const all = (b && b.walkforward) || [];
+  if (b.status !== "done" || !all.length) return `<section class="card" aria-label="전진분석"><h2>전진분석</h2><div class="empty">이 결과에는 전진분석이 없습니다 — 왼쪽 [전진분석 실행].</div></section>`;
+  const w = anW7Cfg(b), pk = (k) => w.picks[k] || k, real = all.filter((r) => !r.na), nas = all.filter((r) => r.na);
+  const na = nas.length ? `<section class="card" aria-label="해당 없음"><h2>해당 없음</h2>${[...new Map(nas.map((r) => [r.symbol + "|" + (r.candidates || [])[0], r])).values()].map((r) => `<div class="small">${esc(r.symbol)} · ${esc((r.candidates || [])[0] || "")} — 해당 없음 — ${esc(r.why || r.text)}</div>`).join("")}</section>` : "";
+  if (!real.length) return na;
+  const r = real.find((x) => anWfKey(x) === S.anWfRow) || real[0], cmp = (r.compare || [])[0] || null, one = (r.candidates || []).length === 1;
+  const view = S.anWfPick === 1 && cmp ? cmp : r;
+  const pick = real.length > 1 ? `<div class="row an-rowpick" style="gap:6px;flex-wrap:wrap" role="group" aria-label="볼 줄">${real.map((x) => `<button class="chip btchip ${anWfKey(x) === anWfKey(r) ? "on" : ""}" data-anwfrow="${esc(anWfKey(x))}" aria-pressed="${anWfKey(x) === anWfKey(r)}">${esc(x.symbol)} · ${(x.candidates || []).length === 1 ? esc(x.candidates[0]) + " (값 고정)" : esc(x.mode_ko) + " · 후보 " + anN(x.candidates.length) + "개"}</button>`).join("")}</div>` : "";
+  const chW = { train_years: "학습 기간", test_years: "검증 기간", max_extend_months: "최대 연장" }, ch = (r.changed || []).filter((k) => chW[k]).map((k) => chW[k]);
+  const chips = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
+    <span class="chip an-chip"><b aria-hidden="true">i</b> 구간 ${anN(r.folds_n)}개 · 학습 ${anN(r.train_years)}년 → 검증 ${anN(r.test_years)}년 · 최대 연장 ${anN(r.max_extend_months)}달</span>
+    <span class="chip an-chip ${r.cap_hits ? "warn" : "ok"}"><b aria-hidden="true">${r.cap_hits ? "!" : "✓"}</b> 연장 한도 닿음 ${anN(r.cap_hits || 0)} / 전체 ${anN(r.folds_n)}구간</span>
+    ${one ? "" : `<span class="chip an-chip"><b aria-hidden="true">~</b> 고른 값 바뀜 ${anN(r.choice_changes)}번 (서로 다른 값 ${anN(r.choice_distinct)}개)</span>`}
+    ${r.pick_fallbacks ? `<span class="chip an-chip warn"><b aria-hidden="true">!</b> 칼마 계산 불가 — 연 수익으로 고름 ${anN(r.pick_fallbacks)}구간</span>` : ""}
+    ${ch.length ? `<span class="chip an-chip warn"><b aria-hidden="true">!</b> 이번 실행만 바꾼 값: ${esc(ch.join(" · "))} (config/walkforward.json 기준값이 아님)</span>` : ""}</div>`;
+  const cols = [r, ...(cmp ? [cmp] : [])], cn = cols.map((c) => one ? "값 고정" : pk(c.pick));
+  const pp = (a, z) => a == null || z == null ? "-" : anPp(a - z);
+  const sumRows = [["이어 붙인 총수익", (c) => anP(c.stitched_ret), "stitched_ret"], ["이어 붙인 연 수익", (c) => anP(c.stitched_cagr), "stitched_cagr"], ["연속 최대 낙폭", (c) => anP(c.stitched_mdd), "stitched_mdd"],
+    ...(one ? [] : [["고른 값이 바뀐 횟수", (c) => `${anN(c.choice_changes)}번`, null]]), ["연장 한도 닿음", (c) => `${anN(c.cap_hits || 0)} / 전체 ${anN(c.folds_n)}구간`, null],
+    ["이어 붙인 기간", (c) => `${esc(c.stitched_from || "-")} ~ ${esc(c.stitched_to || "-")}`, null]];
+  const summary = `<section class="card" aria-label="요약"><h2>요약 <span class="small muted">· ${esc(r.symbol)} · ${one ? "값 고정 (후보 1개 — 고르지 않음)" : `${esc(r.mode_ko)} · 후보 ${esc(r.candidates.map(anWfTrim(r.candidates)).join(" / "))}`}</span></h2>
+    <div class="scroll"><table class="tbl small"><thead><tr><th></th>${cn.map((n, k) => `<th>${k === 0 && !one ? "고르는 기준 " : ""}${esc(n)}${k === 0 && !one ? ' <span class="chip">기준</span>' : ""}</th>`).join("")}${cmp ? `<th title="${esc(cn[0])} − ${esc(cn[1])}">차이 (기준 − 나란히)</th>` : ""}</tr></thead>
+    <tbody>${sumRows.map(([l, f, k]) => `<tr><td>${l}</td>${cols.map((c) => `<td class="num">${f(c)}</td>`).join("")}${cmp ? `<td class="num">${k ? pp(r[k], cmp[k]) : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+    <div class="small muted">검증 구간만 시간가중으로 이어 붙인 결과 — 학습 구간 성적은 넣지 않아 실전에 가깝습니다. 그래도 판단 자료일 뿐입니다.</div></section>`;
+  const rec = view.recent || [];
+  const recent = `<section class="card" aria-label="최근 구간"><h2>최근 ${anN(rec.length)}구간 <span class="small muted">· ${esc(one ? "값 고정" : pk(view.pick))}</span></h2>
+    <div class="row" style="gap:10px;flex-wrap:wrap">${rec.map((x) => `<div class="an-wfrec"><div class="small muted">${esc(x.test_from)} ~ ${esc(x.end)}</div><div><b class="${pnlClass(x.ret)}">${anP(x.ret)}</b> <span class="small muted">낙폭 ${anP(x.mdd)}</span></div>${one ? "" : `<div class="small">고른 값 ${esc(anWfTrim(r.candidates)(x.chosen))}</div>`}</div>`).join("") || '<span class="small muted">없음</span>'}</div></section>`;
+  const vpick = cmp ? `<div class="row" style="gap:6px" role="group" aria-label="고르는 기준">${cols.map((c, k) => `<button class="chip btchip ${(S.anWfPick === 1 ? 1 : 0) === k ? "on" : ""}" data-anwfpick="${k}">${esc(cn[k])}(으)로 고름</button>`).join("")}</div>` : "";
+  const bars = `<section class="card" aria-label="구간 나누기"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2>구간 나누기</h2>${vpick}</div>${anWfBars(view)}</section>`;
+  const curve = `<section class="card" aria-label="이어 붙인 평가금"><h2>검증 구간만 이어 붙인 평가금</h2>${anWfCurve(cols, cn.map((n) => one ? n : n + "(으)로 고름"))}</section>`;
+  const endTxt = (f) => f.cap_hit ? `<span class="chip an-chip warn">연장 한도 닿음</span> <span class="small muted">안 팔고 시가 평가</span>` : f.extended_days ? `싸이클 종료 <span class="small muted nowrap">+${anN(f.extended_days)}일 이어 감</span>` : "싸이클 종료";
+  const rc = (view.folds || []).length - rec.length, tm = anWfTrim(r.candidates);
+  const table = `<section class="card" aria-label="구간별 결과"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2>구간별 결과 <span class="small muted">· ${esc(one ? "값 고정" : pk(view.pick))}</span></h2><button class="btn" id="an-wf-csv">엑셀로 저장</button></div>
+    <div class="scroll"><table class="tbl small an-oftbl an-wftbl"><thead><tr><th>구간</th><th>학습</th><th>검증</th><th>끝</th>${one ? "" : "<th>고른 값</th>"}<th>검증 수익</th><th>검증 낙폭</th><th>구간 끝</th></tr></thead>
+    <tbody>${(view.folds || []).map((f, k) => `<tr class="${k >= rc ? "an-wfrecent" : ""}"><td>#${k + 1}${k >= rc ? ' <span class="chip an-chip warn">최근</span>' : ""}</td><td class="small nowrap">${anYm(f.train_from)}~${anYm(f.train_to)}</td><td class="small nowrap">${anYm(f.test_from)}~${anYm(f.test_to)}</td><td class="small nowrap">${esc(f.end)}</td>
+      ${one ? "" : `<td class="nowrap">${esc(tm(f.chosen))}${f.pick_fallback ? ' <span class="chip an-chip warn" title="칼마 계산 불가 — 연 수익으로 고름">대신 고름</span>' : ""}${(f.train_skip || []).length ? `<div class="small muted">안 고름: ${esc(f.train_skip.map((x) => x.join(" ")).join(" · "))}</div>` : ""}</td>`}
+      <td class="num nowrap ${pnlClass(f.ret)}">${anP(f.ret)}</td><td class="num nowrap">${anP(f.mdd)}</td><td>${endTxt(f)}</td></tr>`).join("")}</tbody></table></div></section>`;
+  return `${pick}${chips}${summary}${recent}${bars}${curve}${table}${na}
+    <div class="an-note small">전진분석은 판단 자료입니다. 고른 값을 진행 중 전략에 쓰려면 단독 결정 + 이중 확인을 거칩니다.</div>`;
+}
+function anWfBind() {
+  const b = (S.anOpened && S.anOpened.data) || (S.snap && S.snap.detail && S.snap.detail.backtest);
+  document.querySelectorAll("[data-anwfrow]").forEach((x) => x.onclick = () => { S.anWfRow = x.dataset.anwfrow; S.anWfPick = 0; render(); });
+  document.querySelectorAll("[data-anwfpick]").forEach((x) => x.onclick = () => { S.anWfPick = Number(x.dataset.anwfpick); render(); });
+  const o = S.anWf, go = document.getElementById("an-wf-go");
+  for (const k of ["train", "test", "extend", "vals"]) { const el = document.getElementById("an-wf-" + k); if (el) { el.oninput = () => { anWfRead(); if (go && !S.busy) go.disabled = !anWfOk(o); }; el.onchange = () => { anWfRead(); render(); }; } }
+  const nm = document.getElementById("an-wf-n");
+  if (nm) nm.onchange = () => { anWfRead(); o.n = nm.value; const P = anOptP(o.n);
+    if (P) { const [s, e, t] = P[4], k = Math.max(1, Math.round((e - s) / t / 4)), v = []; for (let x = s; x <= e + 1e-9 && v.length < 5; x += t * k) v.push(+x.toFixed(6)); o.vals = v.join(","); } else o.vals = ""; render(); };
+  const rs = document.getElementById("an-wf-reset");
+  if (rs) rs.onclick = () => { const c = anW7Cfg(b).wf; S.anWf = { ...o, train: String(c.train_years), test: String(c.test_years), extend: String(c.max_extend_months) }; render(); };
+  if (go) go.onclick = () => { anWfRead(); if (!o || !anWfOk(o)) { S.msg = { bad: true, text: "학습 1~10년 · 검증 1~5년 · 연장 0~36달 · 후보 값은 0 보다 큰 숫자 2~7개" }; render(); return; }
+    const c = anW7Cfg(b).wf, f = btRead(), st = new Set(btParams(S.snap && S.snap.detail).strategies || []), P = o.n ? anOptP(o.n) : null;
+    f.walk_forward = true; f.wf_train = String(o.train) === String(c.train_years) ? "" : o.train; f.wf_test = String(o.test) === String(c.test_years) ? "" : o.test;
+    f.wf_extend = String(o.extend) === String(c.max_extend_months) ? "" : o.extend;
+    if (P) { st.add(P[2]); f.sweep = `${o.n}=${anWfVals(o).join(",")}`; f.sweep2 = ""; } else if (/^[a-z0-9-]+=[0-9.,\s]+$/.test(String(f.sweep || ""))) { f.sweep = ""; f.sweep2 = ""; }
+    f.strategies = BT_STRATS.map(([k]) => k).filter((k) => st.has(k)); S.btForm = f; S.anWfRow = null; S.anWfPick = 0; render();
+    const g2 = document.getElementById("bt-go"); if (g2) g2.click(); };
+  const cv = document.getElementById("an-wf-csv");
+  if (cv && b) cv.onclick = () => { const all = (b.walkforward || []).filter((r) => !r.na), r = all.find((x) => anWfKey(x) === S.anWfRow) || all[0]; if (!r) return;
+    const v = S.anWfPick === 1 && (r.compare || [])[0] ? r.compare[0] : r;
+    anCsvSave([["종목", "방식", "고르는 기준", "구간", "학습 시작", "학습 끝", "검증 시작", "검증 끝", "끝", "고른 값", "검증 수익", "검증 낙폭", "연장 한도 닿음", "이어 간 날"],
+      ...(v.folds || []).map((f, k) => [r.symbol, r.mode_ko, v.pick, k + 1, f.train_from, f.train_to, f.test_from, f.test_to, f.end, f.chosen, f.ret, f.mdd, f.cap_hit ? "예" : "", f.extended_days])], `${r.symbol}-walkforward.csv`); };
 }
 function viewStats(s) {
   const d = (S.snap && S.snap.detail) || {};
